@@ -16,3 +16,6 @@ build/
 # APK générés (à partager hors du dépôt)
 *.apk
 *.aab
+
+# Config locale
+.claude/
