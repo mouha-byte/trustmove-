@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /login
+Disallow: /unauthorized
+Allow: /
+
+Sitemap: https://trustmove-frontend.onrender.com/sitemap.xml

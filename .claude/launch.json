@@ -1,0 +1,35 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd trustmove-full-web-v1/backend && npm run start:dev"
+      ],
+      "port": 3000,
+      "autoPort": false
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "trustmove-full-web-v1/frontend-web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": [
+        "-c",
+        "cd trustmove-1-mobile/trustmove && CI=1 npx expo start --web --clear --port 8081"
+      ],
+      "port": 8081
+    }
+  ]
+}

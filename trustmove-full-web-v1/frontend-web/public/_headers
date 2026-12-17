@@ -1,0 +1,23 @@
+# Security headers for TrustMove Admin Frontend (Render Static Site)
+# Applied to all responses served from the dist/ publish directory.
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://fonts.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://backend-trustmove.onrender.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none';
+  X-Permitted-Cross-Domain-Policies: none
+
+# Admin routes: instruct search engines not to index administrative pages.
+# NOTE: robots/noindex is NOT an access control. Authentication and
+# authorization are enforced by the frontend route guards and the backend.
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+
+# Login and error pages: not for indexing.
+/login
+/unauthorized
+/admin/login
+/admin/unauthorized
+  X-Robots-Tag: noindex, nofollow

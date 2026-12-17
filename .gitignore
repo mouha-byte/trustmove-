@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+.gradle/
+.cxx/
+.expo/
+.DS_Store
+*.log
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# APK générés (à partager hors du dépôt)
+*.apk
+*.aab
