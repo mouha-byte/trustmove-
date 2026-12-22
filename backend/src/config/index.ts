@@ -76,7 +76,11 @@ export const appConfig = registerAs('app', () => ({
   // Public HTTPS base URL of THIS backend (e.g. https://api.example.com).
   // Used to expose assets that must be reachable from outside — currently
   // the email logo at `${publicUrl}/api/assets/logo.jpeg`.
-  publicUrl: process.env.PUBLIC_API_URL ?? process.env.API_PUBLIC_URL ?? '',
+  publicUrl:
+    process.env.PUBLIC_API_URL ??
+    process.env.API_PUBLIC_URL ??
+    process.env.RENDER_EXTERNAL_URL ??
+    '',
 }));
 
 // WhatsApp consultation settings are business configuration stored in
@@ -256,6 +260,12 @@ export const trustedProxyConfig = registerAs('trustedProxy', () => {
     value,
   };
 });
+
+export const clictopayConfig = registerAs('clictopay', () => ({
+  apiUrl: process.env.CLICTOPAY_API_URL ?? '',
+  userName: process.env.CLICTOPAY_USERNAME ?? '',
+  password: process.env.CLICTOPAY_PASSWORD ?? '',
+}));
 
 export const konnectConfig = registerAs('konnect', () => ({
   apiBaseUrl: process.env.KONNECT_API_BASE_URL ?? '',

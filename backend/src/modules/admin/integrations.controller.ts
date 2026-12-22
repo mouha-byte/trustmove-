@@ -14,6 +14,7 @@ import {
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { ActiveAccountGuard } from '../../common/guards/active-account.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ClicToPayService } from '../payments/clictopay.service.js';
 import { KonnectService } from '../payments/konnect.service.js';
 import { OneSignalService } from '../notifications/onesignal.service.js';
 import { BrevoService } from '../email/brevo.service.js';
@@ -40,6 +41,7 @@ interface IntegrationHealth {
 export class IntegrationsController {
   constructor(
     private konnectService: KonnectService,
+    private clicToPay: ClicToPayService,
     private oneSignalService: OneSignalService,
     private brevoService: BrevoService,
     private supabase: SupabaseService,
@@ -70,6 +72,16 @@ export class IntegrationsController {
       details: this.supabase['initialized']
         ? 'Connected and operational'
         : 'Not configured',
+    });
+
+    // ClicToPay
+    const clicToPayReady = this.clicToPay.isConfigured();
+    health.push({
+      name: 'ClicToPay Payments',
+      status: clicToPayReady ? 'configured' : 'not_configured',
+      details: clicToPayReady
+        ? 'API credentials configured'
+        : 'API credentials not configured',
     });
 
     // Konnect

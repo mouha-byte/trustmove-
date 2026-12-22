@@ -36,7 +36,7 @@ interface ActionsState {
   submitPro: (i: ProProfileInput) => Promise<void>;
   createRequest: (i: RequestInput) => Promise<TransitRequest>;
   chooseOffer: (offerId: string) => Promise<void>;
-  createFeePayment: (requestId: string) => Promise<{ paymentId: string; amount: number; redirectUrl: string }>;
+  createFeePayment: (requestId: string) => Promise<{ paymentId: string; amount: number; redirectUrl: string; paid?: boolean }>;
   confirmFeePayment: (paymentId: string) => Promise<void>;
   createOffer: (requestId: string, i: OfferInput) => Promise<void>;
   updateStep: (requestId: string, stepId: number, i: StepInput) => Promise<void>;

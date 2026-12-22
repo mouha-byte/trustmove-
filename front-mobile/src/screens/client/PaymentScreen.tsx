@@ -15,7 +15,7 @@ import { computeFee } from '../../utils/derive';
 export function PaymentScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Payment'>) {
   const { t } = useLang();
   const { colors } = useTheme();
-  const { requests, offers, settings, createFeePayment } = useApp();
+  const { requests, offers, settings, createFeePayment, confirmFeePayment } = useApp();
   const toast = useToast();
   const [loading, setLoading] = useState(false);
   const r = requests.find((x) => x.id === route.params.id);
@@ -34,7 +34,19 @@ export function PaymentScreen({ route, navigation }: NativeStackScreenProps<Root
     setLoading(true);
     try {
       const payment = await createFeePayment(r.id);
-      navigation.navigate('PaymentGateway', payment);
+      if (payment.paid) {
+        await confirmFeePayment(payment.paymentId);
+        toast.show(t('toast.paymentDone'), t('toast.paymentDoneSub', { step: FEE_STEP }));
+        navigation.goBack();
+        return;
+      }
+      if (!payment.redirectUrl) {
+        toast.show(t('payment.unavailable'), undefined, 'error');
+        return;
+      }
+      navigation.navigate('PaymentGateway', {
+        paymentId: payment.paymentId, amount: payment.amount, redirectUrl: payment.redirectUrl,
+      });
     } catch (x) {
       toast.show(t(`errors.${x instanceof ApiError ? x.code : 'generic'}`), undefined, 'error');
     } finally {
@@ -50,7 +62,7 @@ export function PaymentScreen({ route, navigation }: NativeStackScreenProps<Root
         <Txt w="extra" size={32} color={colors.blue}>{amount} {t('app.currency')}</Txt>
       </Card>
       <Txt size={13} color={colors.textSec} style={{ marginBottom: 16 }}>{t('payment.gatewayIntro')}</Txt>
-      <Button label={loading ? t('payment.processing') : t('payment.payKonnect')} icon={<CreditCard size={18} color="#FFFFFF" />} onPress={beginPayment} loading={loading} />
+      <Button label={loading ? t('payment.processing') : t('payment.payOnline')} icon={<CreditCard size={18} color="#FFFFFF" />} onPress={beginPayment} loading={loading} />
     </Screen>
   );
 }

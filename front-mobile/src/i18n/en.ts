@@ -100,6 +100,7 @@ const en: Dict = {
     rateLimited: 'Too many attempts. Try again in a few minutes.',
     unauthorized: 'Session expired. Please sign in again.',
     paymentPending: 'Payment confirmation in progress.',
+    paymentFailed: 'Payment declined or cancelled.',
     invalidOtp: 'Code must be 6 digits.',
     passwordMismatch: 'Passwords do not match.',
   },
@@ -210,7 +211,8 @@ const en: Dict = {
   },
   payment: {
     title: 'TrustMove fee', subtitle: 'File {{ref}} · step {{step}}', amount: 'Amount to pay',
-    gatewayIntro: 'You will be redirected to the payment gateway.', payKonnect: 'Pay via Konnect', gatewayTitle: 'Payment gateway',
+    gatewayIntro: 'You will be redirected to the secure ClicToPay page. Your card details never reach TrustMove.', payOnline: 'Pay by card (ClicToPay)', openPage: 'Open the payment page',
+    unavailable: 'Online payment is not available right now. Try again later.', retry: 'Try again', back: 'Back', gatewayTitle: 'Payment gateway',
     simulationLabel: 'Gateway simulation — no real payment', simulationText: 'Choose the simulated result for this payment.',
     success: 'Payment successful', failureCancel: 'Fail / cancel', cancelled: 'Payment cancelled. No money was charged.',
     pendingTitle: 'Awaiting confirmation', pendingText: 'Your payment is being verified by the platform. This page updates automatically.',

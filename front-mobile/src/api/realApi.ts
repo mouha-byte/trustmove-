@@ -640,7 +640,8 @@ async register(input: RegisterInput) {
     return {
       paymentId: payment.id,
       amount: payment.amount ?? quote.amount,
-      redirectUrl: payment.checkout_url ?? payment.gateway_reference ?? '',
+      redirectUrl: payment.paymentUrl ?? payment.gateway_reference ?? '',
+      paid: payment.status === 'succeeded',
     };
   },
 
@@ -651,6 +652,9 @@ async register(input: RegisterInput) {
 
   async confirmFeePayment(paymentId: string) {
     const p = await apiGet<any>(`/payments/${paymentId}`);
+    if (p.status === 'failed' || p.status === 'cancelled') {
+      throw new ApiError('paymentFailed', 'Payment declined or cancelled');
+    }
     if (p.status !== 'succeeded') {
       throw new ApiError('paymentPending', 'Payment not confirmed yet');
     }

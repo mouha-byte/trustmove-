@@ -65,6 +65,8 @@ export interface CreateFeePaymentResult {
   paymentId: string;
   amount: number;
   redirectUrl: string;
+  /** Already collected (e.g. the app was closed before the confirmation). */
+  paid?: boolean;
 }
 export interface ProData {
   available: TransitRequest[];

@@ -64,7 +64,7 @@ export default function Payments() {
   if (error) {
     return (
       <>
-        <PageHead title="Paiements TrustMove" sub="Redevances de l’étape 7 : en ligne (Konnect) ou confirmées manuellement" />
+        <PageHead title="Paiements TrustMove" sub="Redevances de l’étape 7 : en ligne (ClicToPay) ou confirmées manuellement" />
         <div className="card notice warn" style={{ padding: 24 }}>{error}</div>
       </>
     );
@@ -72,9 +72,9 @@ export default function Payments() {
 
   return (
     <>
-      <PageHead title="Paiements TrustMove" sub="Redevances de l’étape 7 : en ligne (Konnect) ou confirmées manuellement" />
+      <PageHead title="Paiements TrustMove" sub="Redevances de l’étape 7 : en ligne (ClicToPay) ou confirmées manuellement" />
       <div className="grid cols-4">
-        <Stat label="En ligne (Konnect)" value={`${fmtMoney(sum('ONLINE'))} DT`} tone="var(--ok)" />
+        <Stat label="En ligne (ClicToPay)" value={`${fmtMoney(sum('ONLINE'))} DT`} tone="var(--ok)" />
         <Stat label="Confirmés localement" value={`${fmtMoney(sum('LOCAL'))} DT`} tone="var(--ok)" />
         <Stat label="À encaisser" value={pending.length} tone="var(--warn)" sub={`≈ ${fmtMoney(pendingFeeTotal)} DT`} />
         <Stat label="Total encaissé" value={`${fmtMoney(sum('ONLINE') + sum('LOCAL'))} DT`} />
@@ -125,7 +125,7 @@ export default function Payments() {
                     <td>{fmtDateTime(r.payment?.paid_at || r.paid_at)}</td>
                     <td><Link to={`/demandes/${r.id}`}><b>{r.reference_number || r.ref}</b></Link></td>
                     <td>{client(r)}</td>
-                    <td><Badge tone={r.payment?.method === 'ONLINE' ? 'blue' : 'muted'}>{r.payment?.method === 'ONLINE' ? 'Konnect' : 'Local'}</Badge></td>
+                    <td><Badge tone={r.payment?.method === 'ONLINE' ? 'blue' : 'muted'}>{r.payment?.method === 'ONLINE' ? 'En ligne' : 'Local'}</Badge></td>
                     <td className="mono">{r.payment?.reference_number || '—'}</td>
                     <td className="mono">{fmtMoney(r.payment?.amount || r.amount)} DT</td>
                   </tr>

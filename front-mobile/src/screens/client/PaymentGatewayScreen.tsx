@@ -1,4 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import { View } from 'react-native';
 import { CreditCard } from 'lucide-react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
@@ -11,6 +13,8 @@ import { useToast } from '../../store/Toast';
 import { ApiError } from '../../api';
 import { FEE_STEP } from '../../data/options';
 
+/** Deep link opened by the backend's return page: closes the browser tab. */
+const RETURN_URL = 'trustmove://payment';
 const POLL_MS = 5000;
 const MAX_ATTEMPTS = 60; // ~5 minutes
 
@@ -22,6 +26,14 @@ export function PaymentGatewayScreen({ route, navigation }: NativeStackScreenPro
   const [status, setStatus] = useState<'waiting' | 'confirmed' | 'failed'>('waiting');
   const attempts = useRef(0);
   const stopped = useRef(false);
+
+  const openPage = useCallback(() => {
+    WebBrowser.openAuthSessionAsync(route.params.redirectUrl, RETURN_URL).catch(() => undefined);
+  }, [route.params.redirectUrl]);
+
+  // Straight to the bank page. The polling below shows the result when the
+  // client comes back, however they come back.
+  useEffect(() => { openPage(); }, [openPage]);
 
   useEffect(() => {
     stopped.current = false;
@@ -40,7 +52,7 @@ export function PaymentGatewayScreen({ route, navigation }: NativeStackScreenPro
             await new Promise((r) => setTimeout(r, POLL_MS));
             continue;
           }
-          if (x instanceof ApiError && (x.code === 'notFound' || x.code === 'forbidden')) {
+          if (x instanceof ApiError && (x.code === 'paymentFailed' || x.code === 'notFound' || x.code === 'forbidden')) {
             setStatus('failed');
             return;
           }
@@ -55,15 +67,14 @@ export function PaymentGatewayScreen({ route, navigation }: NativeStackScreenPro
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.params.paymentId]);
 
-  const cancel = () => {
+  const leave = () => {
     stopped.current = true;
-    toast.show(t('payment.cancelled'));
     navigation.goBack();
   };
 
   return (
     <Screen>
-      <Header title={t('payment.gatewayTitle')} onBack={cancel} />
+      <Header title={t('payment.gatewayTitle')} onBack={leave} />
       <Card style={{ alignItems: 'center', gap: 12 }}>
         <CreditCard size={30} color={colors.blue} />
         <Txt w="extra" size={20} color={colors.blue}>{route.params.amount} {t('app.currency')}</Txt>
@@ -73,12 +84,16 @@ export function PaymentGatewayScreen({ route, navigation }: NativeStackScreenPro
         <Txt size={13} color={colors.textSec} align="center">
           {status === 'waiting' ? t('payment.pendingText') : status === 'failed' ? t('payment.failedText') : ''}
         </Txt>
-        {route.params.redirectUrl ? (
-          <Txt size={11.5} color={colors.textMuted} align="center">{route.params.redirectUrl}</Txt>
-        ) : null}
       </Card>
-      {status !== 'confirmed' ? (
-        <Button label={t('payment.failureCancel')} variant="secondary" onPress={cancel} />
+      {status === 'waiting' ? (
+        <View style={{ gap: 10, marginTop: 16 }}>
+          <Button label={t('payment.openPage')} onPress={openPage} />
+          <Button label={t('payment.back')} variant="secondary" onPress={leave} />
+        </View>
+      ) : status === 'failed' ? (
+        <View style={{ marginTop: 16 }}>
+          <Button label={t('payment.retry')} onPress={leave} />
+        </View>
       ) : null}
     </Screen>
   );

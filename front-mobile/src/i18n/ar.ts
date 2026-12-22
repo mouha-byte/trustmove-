@@ -100,6 +100,7 @@ const ar: Dict = {
     rateLimited: 'محاولات كثيرة. حاول بعد بضع دقائق.',
     unauthorized: 'انتهت الجلسة. سجّل الدخول مجدداً.',
     paymentPending: 'جاري تأكيد الدفع.',
+    paymentFailed: 'تم رفض الدفع أو إلغاؤه.',
     invalidOtp: 'يجب أن يحتوي الرمز على 6 أرقام.',
     passwordMismatch: 'كلمات المرور غير متطابقة.',
   },
@@ -210,7 +211,8 @@ home: {
   },
   payment: {
     title: 'رسوم TrustMove', subtitle: 'الملف {{ref}} · المرحلة {{step}}', amount: 'المبلغ المطلوب',
-    gatewayIntro: 'سيتم توجيهك إلى بوابة الدفع.', payKonnect: 'الدفع عبر Konnect', gatewayTitle: 'بوابة الدفع',
+    gatewayIntro: 'سيتم توجيهك إلى صفحة ClicToPay الآمنة. لا تصل بيانات بطاقتك إلى TrustMove أبداً.', payOnline: 'الدفع بالبطاقة (ClicToPay)', openPage: 'فتح صفحة الدفع',
+    unavailable: 'الدفع عبر الإنترنت غير متاح حالياً. حاول لاحقاً.', retry: 'إعادة المحاولة', back: 'رجوع', gatewayTitle: 'بوابة الدفع',
     simulationLabel: 'محاكاة بوابة الدفع — لا يوجد دفع حقيقي', simulationText: 'اختر النتيجة المحاكية لهذه العملية.',
     success: 'نجاح الدفع', failureCancel: 'فشل / إلغاء', cancelled: 'تم إلغاء الدفع. لم يتم خصم أي مبلغ.',
     pendingTitle: 'في انتظار التأكيد', pendingText: 'جاري التحقق من دفعتك من طرف المنصة. يتم تحديث هذه الصفحة تلقائياً.',

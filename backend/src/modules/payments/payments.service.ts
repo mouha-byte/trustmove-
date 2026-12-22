@@ -14,6 +14,7 @@ import {
 } from './dto/payment.dto.js';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
+import { ClicToPayService } from './clictopay.service.js';
 import { KonnectService } from './konnect.service.js';
 import { ADMIN_ROLES, PROVIDER_ROLES, USER_ROLES } from '../../common/auth/roles.js';
 
@@ -40,6 +41,7 @@ export class PaymentsService {
     private supabase: SupabaseService,
     private config: ConfigService,
     private konnectService: KonnectService,
+    private clicToPay: ClicToPayService,
   ) {}
 
   private verifyWebhookSignature(
@@ -85,7 +87,11 @@ export class PaymentsService {
       throw new ForbiddenException('Accès non autorisé');
     }
     const quote = await this.computeQuote(file);
-    return { ...quote, gatewayAvailable: this.konnectService.isConfigured() };
+    return {
+      ...quote,
+      gatewayAvailable:
+        this.clicToPay.isConfigured() || this.konnectService.isConfigured(),
+    };
   }
 
   private async computeQuote(file: any) {
@@ -140,12 +146,29 @@ export class PaymentsService {
     const existingPayments = await this.supabase.findPaymentsByExecutionFile(
       executionFile.id,
     );
-    const active = (existingPayments ?? []).find(
-      (p: any) =>
-        p.payment_type === 'trustmove_commission' &&
-        !TERMINAL_STATUSES.includes(p.status),
+    const commissions = (existingPayments ?? []).filter(
+      (p: any) => p.payment_type === 'trustmove_commission',
+    );
+    // Refresh ClicToPay payments first, so that a payment already collected is
+    // never charged twice and an expired session does not block a new attempt.
+    for (let i = 0; i < commissions.length; i++) {
+      if (commissions[i].status !== 'succeeded') {
+        commissions[i] = await this.syncClicToPay(commissions[i]);
+      }
+    }
+    const paid = commissions.find((p: any) => p.status === 'succeeded');
+    if (paid) return { ...paid, duplicate: true };
+
+    const useClicToPay =
+      dto.type === 'ONLINE' && this.clicToPay.isConfigured();
+    const active = commissions.find(
+      (p: any) => !TERMINAL_STATUSES.includes(p.status),
     );
     if (active) {
+      // Created before the gateway was available: open the page for it now.
+      if (useClicToPay && !active.provider_transaction_id) {
+        return this.startClicToPay(active, executionFile);
+      }
       this.logger.log(
         `Active payment already exists for file ${executionFile.id}`,
       );
@@ -163,7 +186,9 @@ export class PaymentsService {
 
     const paymentMethod = dto.type === 'LOCAL' ? 'local' : 'electronic';
     const wantsGateway =
-      dto.type === 'ONLINE' && this.konnectService.isConfigured();
+      dto.type === 'ONLINE' &&
+      !useClicToPay &&
+      this.konnectService.isConfigured();
     const reference = `TM-P-${Date.now().toString(36).toUpperCase()}${Math.floor(
       Math.random() * 36 ** 3,
     )
@@ -177,12 +202,16 @@ export class PaymentsService {
       provider_profile_id: executionFile.provider_profile_id,
       payment_type: 'trustmove_commission',
       payment_method: paymentMethod,
-      status: wantsGateway ? 'processing' : 'pending',
+      status: wantsGateway || useClicToPay ? 'processing' : 'pending',
       amount: q.amount,
       currency: q.currency,
       commission_rate: q.commissionRate,
       commission_base: q.commissionBase,
-      payment_provider: wantsGateway ? 'konnect' : null,
+      payment_provider: useClicToPay
+        ? 'clictopay'
+        : wantsGateway
+          ? 'konnect'
+          : null,
       gateway_response: dto.notes ? { notes: dto.notes } : {},
     });
 
@@ -193,6 +222,8 @@ export class PaymentsService {
       response_data: { method: paymentMethod, requestType: dto.requestType },
       created_by: payerId,
     });
+
+    if (useClicToPay) return this.startClicToPay(payment, executionFile);
 
     // Initialize the gateway when ONLINE + Konnect is configured.
     if (wantsGateway) {
@@ -246,6 +277,91 @@ export class PaymentsService {
     }
 
     return payment;
+  }
+
+  /** Register the payment at ClicToPay and return it with its page URL. */
+  private async startClicToPay(payment: any, executionFile: any) {
+    try {
+      const publicUrl = (
+        this.config.get<string>('app.publicUrl', '') ||
+        `http://localhost:${this.config.get<number>('app.port', 3000)}`
+      ).replace(/\/+$/, '');
+      const order = await this.clicToPay.register({
+        orderNumber: payment.reference_number,
+        amount: payment.amount,
+        currency: payment.currency,
+        description: `TrustMove - dossier ${executionFile.reference_number}`,
+        returnUrl: `${publicUrl}/api/payments/clictopay/return/${payment.reference_number}`,
+      });
+      const update = {
+        status: 'processing',
+        payment_method: 'electronic',
+        payment_provider: 'clictopay',
+        provider_transaction_id: order.orderId,
+        gateway_reference: order.formUrl,
+      };
+      await this.supabase.updatePaymentRecord(payment.id, update);
+      return { ...payment, ...update, paymentUrl: order.formUrl };
+    } catch (error) {
+      this.logger.error(
+        `ClicToPay initialization failed: ${(error as Error).message}`,
+      );
+      await this.supabase.updatePaymentRecord(payment.id, {
+        status: 'failed',
+        failure_reason: 'GATEWAY_INIT_FAILED',
+      });
+      throw new BadRequestException(
+        "Échec de l'initialisation du paiement en ligne",
+      );
+    }
+  }
+
+  /**
+   * Bring a ClicToPay payment up to date with the gateway, the only source of
+   * truth. Returns the payment unchanged when the gateway cannot be reached.
+   */
+  private async syncClicToPay(payment: any): Promise<any> {
+    if (
+      payment.payment_provider !== 'clictopay' ||
+      !payment.provider_transaction_id ||
+      payment.status === 'succeeded' ||
+      payment.status === 'refunded' ||
+      !this.clicToPay.isConfigured()
+    ) {
+      return payment;
+    }
+    try {
+      const order = await this.clicToPay.fetchOrder(
+        payment.provider_transaction_id,
+      );
+      if (order.state === 'processing') return payment;
+      if (
+        order.state === 'succeeded' &&
+        !this.clicToPay.matches(order, payment)
+      ) {
+        this.logger.error(
+          `ClicToPay order does not match payment ${payment.reference_number}: not confirmed`,
+        );
+        return payment;
+      }
+      return await this.applyStatusTransition(payment, order.state, null, {
+        gatewayConfirmed: true,
+        payload: { ...order, reason: order.message ?? undefined },
+      });
+    } catch (error) {
+      this.logger.warn(
+        `ClicToPay status unavailable for ${payment.reference_number}: ${(error as Error).message}`,
+      );
+      return payment;
+    }
+  }
+
+  /** The client's browser comes back from ClicToPay (public endpoint). */
+  async clicToPayReturn(reference: string): Promise<string> {
+    const payment =
+      await this.supabase.findPaymentByReferenceNumber(reference);
+    if (!payment) throw new NotFoundException('Paiement introuvable');
+    return (await this.syncClicToPay(payment)).status;
   }
 
   async findAll(user: any, options: { page?: number; pageSize?: number } = {}) {
@@ -302,7 +418,11 @@ export class PaymentsService {
     const payment = await this.supabase.findPaymentWithTransactions(id);
     if (!payment) throw new NotFoundException('Paiement introuvable');
     await this.ensurePaymentAccess(payment, user);
-    return payment;
+    if (TERMINAL_STATUSES.includes(payment.status)) return payment;
+    return {
+      ...(await this.syncClicToPay(payment)),
+      transactions: payment.transactions,
+    };
   }
 
   /**
@@ -315,14 +435,21 @@ export class PaymentsService {
     actorId: string | null,
     opts: {
       verifiedLocally?: boolean;
+      /** Read from the gateway itself: money collected late still counts. */
+      gatewayConfirmed?: boolean;
       transactionType?: string;
       gatewayRef?: string | null;
       payload?: any;
     } = {},
   ) {
+    const latePayment =
+      opts.gatewayConfirmed &&
+      newStatus === 'succeeded' &&
+      ['failed', 'cancelled'].includes(payment.status);
     if (
       TERMINAL_STATUSES.includes(payment.status) &&
-      payment.status !== newStatus
+      payment.status !== newStatus &&
+      !latePayment
     ) {
       this.logger.warn(
         `Ignoring transition ${payment.status} → ${newStatus} for ${payment.reference_number}`,
@@ -351,7 +478,14 @@ export class PaymentsService {
       update.failure_reason = String(opts.payload.reason).slice(0, 500);
     }
 
-    const updated = await this.supabase.updatePaymentRecord(payment.id, update);
+    // Conditional on the status we read: when the return page and the app's
+    // polling arrive together, only one of them applies the transition.
+    const [updated] = await this.supabase.update(
+      'payments',
+      { id: payment.id, status: payment.status },
+      update,
+    );
+    if (!updated) return this.supabase.findPaymentRecordById(payment.id);
     await this.supabase.insertPaymentTransaction({
       payment_id: payment.id,
       transaction_type:
@@ -477,6 +611,12 @@ export class PaymentsService {
       return { received: true, duplicate: true };
     }
 
+    // ClicToPay has no signed webhook: its payments are only confirmed by
+    // asking the gateway (syncClicToPay).
+    if (payment.payment_provider === 'clictopay') {
+      throw new ForbiddenException('Webhook non pris en charge');
+    }
+
     const allowedProviders = ['generic', 'konnect', 'stripe', 'paypal', 'test'];
     const provider = dto.provider ?? payment.payment_provider ?? 'generic';
     if (!allowedProviders.includes(provider)) {
@@ -488,18 +628,12 @@ export class PaymentsService {
       `payment.webhookSecrets.${provider}`,
       this.config.get<string>('payment.webhookSecret', ''),
     );
-    if (secret) {
-      const valid = this.verifyWebhookSignature(
-        rawPayload,
-        dto.signature,
-        secret,
+    // Without a configured secret nothing can be trusted: reject.
+    if (!this.verifyWebhookSignature(rawPayload, dto.signature, secret)) {
+      this.logger.warn(
+        `Invalid webhook signature for payment: ${payment.reference_number}`,
       );
-      if (!valid) {
-        this.logger.warn(
-          `Invalid webhook signature for payment: ${payment.reference_number}`,
-        );
-        throw new ForbiddenException('Signature de webhook invalide');
-      }
+      throw new ForbiddenException('Signature de webhook invalide');
     }
 
     const newStatus =
@@ -658,6 +792,12 @@ export class PaymentsService {
     const payment = await this.supabase.findPaymentRecordById(paymentId);
     if (!payment) throw new NotFoundException('Paiement introuvable');
 
+    if (payment.payment_provider === 'clictopay') {
+      const { status } = await this.syncClicToPay(payment);
+      return status === payment.status
+        ? { reconciled: false, state: status }
+        : { reconciled: true, oldState: payment.status, newState: status };
+    }
     if (
       payment.payment_provider !== 'konnect' ||
       !payment.provider_transaction_id
@@ -700,7 +840,7 @@ export class PaymentsService {
    * Cancel a pending payment (client can cancel their own pending payment)
    */
   async cancelPayment(id: string, userId: string, reason?: string) {
-    const payment = await this.supabase.findPaymentRecordById(id);
+    let payment = await this.supabase.findPaymentRecordById(id);
     if (!payment) throw new NotFoundException('Paiement introuvable');
 
     if (
@@ -713,6 +853,8 @@ export class PaymentsService {
         'Vous ne pouvez annuler que vos propres paiements',
       );
     }
+    // The card may have been charged a moment ago: ask the gateway first.
+    payment = await this.syncClicToPay(payment);
     if (!CANCELLABLE_STATUSES.includes(payment.status)) {
       throw new BadRequestException(
         `Impossible d'annuler un paiement dans l'état ${payment.status}`,
