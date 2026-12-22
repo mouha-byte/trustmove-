@@ -278,7 +278,8 @@ function mapTransit(t: any): TransitRequest {
     selectedOfferId: t.selected_offer_id ?? null,
     steps: mapSteps(t?.dossier?.stages),
     paid,
-    payRef: paid ? (pay?.reference_number ?? null) : null,
+    feeAmount: pay?.amount != null ? Number(pay.amount) : null,
+    payRef: paid ? (pay?.reference_number ?? pay?.reference ?? null) : null,
     clientContact: t?.client
       ? { name: t.client.name ?? '', phone: t.client.phone ?? '', email: t.client.email ?? '' }
       : undefined,

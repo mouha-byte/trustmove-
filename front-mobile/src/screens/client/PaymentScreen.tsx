@@ -28,7 +28,7 @@ export function PaymentScreen({ route, navigation }: NativeStackScreenProps<Root
     );
   }
   const offer = offers.find((o) => o.id === r.selectedOfferId);
-  const amount = computeFee(settings.fee, offer?.price ?? 0);
+  const amount = r.feeAmount ?? computeFee(settings.fee, offer?.price ?? 0);
 
   const beginPayment = async () => {
     setLoading(true);

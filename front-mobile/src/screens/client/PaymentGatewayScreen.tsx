@@ -16,7 +16,7 @@ import { FEE_STEP } from '../../data/options';
 /** Deep link opened by the backend's return page: closes the browser tab. */
 const RETURN_URL = 'trustmove://payment';
 const POLL_MS = 5000;
-const MAX_ATTEMPTS = 60; // ~5 minutes
+const MAX_ATTEMPTS = 200; // ~16 min: a ClicToPay session lasts 15 min
 
 export function PaymentGatewayScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'PaymentGateway'>) {
   const { t } = useLang();

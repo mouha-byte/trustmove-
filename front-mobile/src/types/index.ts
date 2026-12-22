@@ -124,6 +124,8 @@ export interface TransitRequest {
   steps: RequestStep[];
   paid: boolean;
   payRef: string | null;
+  /** TrustMove fee computed by the backend: the amount really charged. */
+  feeAmount?: number | null;
 }
 
 export interface FeeLine {

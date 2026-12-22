@@ -262,7 +262,7 @@ export function StepsList({ r, editable, onEdit, onPay }: {
   const { t, lang } = useLang();
   const { settings, offers } = useApp();
   const selectedOffer = offers.find((offer) => offer.id === r.selectedOfferId);
-  const feeAmount = selectedOffer ? computeFee(settings.fee, selectedOffer.price) : settings.fee.fixedTnd;
+  const feeAmount = r.feeAmount ?? (selectedOffer ? computeFee(settings.fee, selectedOffer.price) : settings.fee.fixedTnd);
   const done = doneCount(r);
   return (
     <View style={{ gap: 10 }}>
