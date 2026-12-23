@@ -16,6 +16,7 @@
     },
     "android": {
       "package": "tn.trustmove.app",
+      "versionCode": 100,
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-adaptive-foreground.png",
