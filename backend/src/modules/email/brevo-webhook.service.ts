@@ -71,7 +71,7 @@ export class BrevoWebhookService {
 
     if (!this.webhookSecret && this.authType !== 'none') {
       this.logger.warn(
-        'Brevo webhook secret not configured - webhook authentication will be skipped in development',
+        'Brevo webhook secret not configured - webhook requests will be refused',
       );
     }
   }
@@ -93,19 +93,18 @@ export class BrevoWebhookService {
       return true;
     }
 
+    // The route is public: without a secret nothing can be verified.
+    if (!this.webhookSecret) {
+      this.logger.warn('Brevo webhook secret not configured - refusing request');
+      return false;
+    }
+
     // HMAC-SHA256 verification (Brevo standard)
     if (this.authType === 'hmac' || this.authType === 'auto') {
       const signature = request.headers['x-brevo-signature'] as string;
       const payload = JSON.stringify(request.body);
 
       if (signature) {
-        if (!this.webhookSecret) {
-          this.logger.warn(
-            'Brevo webhook secret not configured - skipping HMAC verification',
-          );
-          return this.authType === 'auto'; // Allow in auto mode if no secret
-        }
-
         const expectedSignature = createHmac('sha256', this.webhookSecret)
           .update(payload)
           .digest('hex');

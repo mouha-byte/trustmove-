@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BrevoWebhookService } from './brevo-webhook.service.js';
+import { Public } from '../../common/guards/jwt-auth.guard.js';
 import type { Request } from 'express';
 
 @ApiTags('Webhooks')
@@ -19,6 +20,9 @@ export class BrevoWebhookController {
 
   constructor(private readonly brevoWebhookService: BrevoWebhookService) {}
 
+  // Called by Brevo, which has no TrustMove account: verifySignature() is the
+  // authentication.
+  @Public()
   @Post()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Handle Brevo webhook events' })

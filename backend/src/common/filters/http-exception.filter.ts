@@ -1,14 +1,22 @@
 import {
   ExceptionFilter,
+  BadRequestException,
   Catch,
   ArgumentsHost,
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
 
+// PostgreSQL refusing a malformed id (e.g. /transits/abc): a client error.
+const INVALID_ID = /invalid input syntax for type (uuid|integer|bigint)/;
+
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
-  catch(exception: unknown, host: ArgumentsHost) {
+  catch(error: unknown, host: ArgumentsHost) {
+    const exception =
+      error instanceof Error && INVALID_ID.test(error.message)
+        ? new BadRequestException('Identifiant invalide')
+        : error;
     if (!(exception instanceof HttpException)) {
       console.error('Unhandled exception:', exception);
     }

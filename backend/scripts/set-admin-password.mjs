@@ -3,6 +3,7 @@
 // Usage (depuis le dossier backend) :
 //   node scripts/set-admin-password.mjs            -> modifie le mot de passe
 //   node scripts/set-admin-password.mjs --dry-run  -> vérifie tout sans rien écrire
+//   node scripts/set-admin-password.mjs --email autre@compte.com  -> autre compte admin
 //
 // Le mot de passe est saisi au clavier (masqué) : il n'apparaît ni à l'écran,
 // ni dans l'historique du terminal, ni dans un fichier. Il est chiffré en
@@ -98,7 +99,8 @@ async function updatePassword(id, passwordHash) {
 // ── Programme ───────────────────────────────────────────────────────────
 console.log(`\nNouveau mot de passe administrateur TrustMove${DRY_RUN ? '  [TEST : aucune écriture]' : ''}\n`);
 
-const email = (await ask(`E-mail du compte [${DEFAULT_EMAIL}] : `)) || DEFAULT_EMAIL;
+const at = process.argv.indexOf('--email');
+const email = at > 0 ? process.argv[at + 1] : DEFAULT_EMAIL;
 const user = await findUser(email);
 if (!user) { console.error(`Aucun compte avec l'e-mail ${email}.`); process.exit(1); }
 if (!ADMIN_ROLES.has(user.role)) {
@@ -107,14 +109,22 @@ if (!ADMIN_ROLES.has(user.role)) {
 }
 console.log(`Compte trouvé : ${user.email} (rôle ${user.role}, statut ${user.status})\n`);
 
-const password = await askHidden('Nouveau mot de passe (8 caractères minimum, masqué) : ');
-if (password.length < 8) { console.error('Mot de passe trop court : 8 caractères minimum.'); process.exit(1); }
-const again = await askHidden('Confirmez le mot de passe : ');
-if (again !== password) { console.error('Les deux saisies ne correspondent pas. Rien n\'a été modifié.'); process.exit(1); }
+// En cas d'erreur de frappe, on redemande au lieu de tout arrêter.
+let password;
+for (;;) {
+  password = await askHidden('Tapez le NOUVEAU mot de passe (8 caractères minimum, rien ne s\'affiche) : ');
+  // Mêmes règles que le backend.
+  if (password.length < 8 || !/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
+    console.log('Refusé : 8 caractères minimum, avec au moins une lettre et un chiffre. Recommencez.\n');
+    continue;
+  }
+  if ((await askHidden('Tapez-le une seconde fois : ')) === password) break;
+  console.log('Les deux saisies sont différentes. Recommencez.\n');
+}
 
 if (!DRY_RUN) {
   const ok = await ask(`\nCela remplace le mot de passe de ${user.email} sur la base de PRODUCTION.\nTapez OUI pour confirmer : `);
-  if (ok !== 'OUI') { console.log('Annulé. Rien n\'a été modifié.'); process.exit(0); }
+  if (ok.toUpperCase() !== 'OUI') { console.log('Annulé. Rien n\'a été modifié.'); process.exit(0); }
 }
 
 console.log('\nChiffrement (argon2id)…');

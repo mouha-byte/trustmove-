@@ -8,7 +8,7 @@
 
 export const ENV = {
   /** Base URL for every backend request (no trailing slash). */
-  API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'https://backend-trustmove.onrender.com/api',
+  API_URL: process.env.EXPO_PUBLIC_API_URL ?? 'https://trustmove-f8gw.onrender.com/api',
   /** Informational only. */
   APP_ENV: 'production' as const,
 } as const;

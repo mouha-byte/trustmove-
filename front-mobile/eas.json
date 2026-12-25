@@ -9,14 +9,14 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://backend-trustmove.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://trustmove-f8gw.onrender.com/api",
         "EXPO_PUBLIC_APP_ENV": "development"
       }
     },
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://backend-trustmove.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://trustmove-f8gw.onrender.com/api",
         "EXPO_PUBLIC_APP_ENV": "preview"
       }
     },
@@ -28,7 +28,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://backend-trustmove.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://trustmove-f8gw.onrender.com/api",
         "EXPO_PUBLIC_APP_ENV": "production"
       }
     }

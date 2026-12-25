@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 90
 
     env:
-      EXPO_PUBLIC_API_URL: https://backend-trustmove.onrender.com/api
+      EXPO_PUBLIC_API_URL: https://trustmove-f8gw.onrender.com/api
       EXPO_PUBLIC_APP_ENV: production
       # Keep the native builds from exhausting the runner's memory.
       GRADLE_OPTS: '-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m'

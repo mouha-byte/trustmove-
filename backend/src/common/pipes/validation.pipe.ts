@@ -9,10 +9,12 @@ import { validate } from 'class-validator';
 
 @Injectable()
 export class ValidationPipe implements PipeTransform<any> {
-  async transform(value: any, { metatype }: ArgumentMetadata) {
+  async transform(input: any, { metatype }: ArgumentMetadata) {
     if (!metatype || !this.toValidate(metatype)) {
-      return value;
+      return input;
     }
+    // A request without a body is validated like an empty object (400, not 500).
+    const value = input ?? {};
     const object = plainToInstance(metatype, value);
     const errors = await validate(object);
     if (errors.length > 0) {
