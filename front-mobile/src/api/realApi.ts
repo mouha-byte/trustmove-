@@ -672,16 +672,14 @@ async register(input: RegisterInput) {
     const myUserId = currentUser?.id;
     const allOffers = ((offersRes?.data ?? offersRes ?? []) as any[]).map(mapOffer);
     const myOffers = allOffers.filter((o) => o.proId === myUserId);
-    const myOfferIds = new Set(myOffers.map((o) => o.id));
     const requests: TransitRequest[] = [];
     const available: TransitRequest[] = [];
     for (const t of transits ?? []) {
       const mapped = mapTransit(t);
-      const isMine = mapped.selectedOfferId != null && myOfferIds.has(mapped.selectedOfferId);
-      if (isMine) requests.push(mapped);
-      else if (!mapped.selectedOfferId && !myOffers.some((o) => o.requestId === mapped.id)) {
-        available.push(mapped);
-      }
+      // Toute demande sur laquelle j'ai une offre (en attente, choisie ou refusée)
+      // doit rester consultable depuis « Mes offres ».
+      if (myOffers.some((o) => o.requestId === mapped.id)) requests.push(mapped);
+      else if (!mapped.selectedOfferId) available.push(mapped);
     }
     return { available, offers: myOffers, requests };
   },

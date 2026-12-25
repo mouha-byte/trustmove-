@@ -31,7 +31,7 @@ const SUPPORTED_LOCALES = ['fr', 'ar', 'en'];
 /** Mobile ZoneId → locations.code mapping (V1 Tunisian intervention zones). */
 const ZONE_TO_LOCATION_CODES: Record<string, string[]> = {
   rades: ['port_rades'],
-  souche: ['port_sousse', 'city_sousse'],
+  sousse: ['port_sousse', 'city_sousse'],
   sfax: ['port_sfax', 'city_sfax', 'airport_sfax'],
   carthage: ['airport_tunis', 'city_tunis'],
   monastir: ['port_monastir'],

@@ -140,9 +140,9 @@ let log = '';
 const cleanup = () => { children.forEach((c) => c.kill()); rmSync(work, { recursive: true, force: true }); };
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(1));
-const start = (file, env, nodeArgs = []) => {
+const start = (file, env, nodeArgs = [], fileArgs = []) => {
   // `env` seulement : aucune clé réelle de cet ordinateur n'est transmise.
-  const child = spawn(process.execPath, [...nodeArgs, file], { cwd: work, env: { PATH: process.env.PATH, ...env } });
+  const child = spawn(process.execPath, [...nodeArgs, file, ...fileArgs], { cwd: work, env: { PATH: process.env.PATH, ...env } });
   for (const s of [child.stdout, child.stderr]) s.on('data', (d) => { log += d; if (args.includes('--logs')) process.stdout.write(d); });
   children.push(child);
   return child;
@@ -415,6 +415,10 @@ try {
   await check('Suspendre un compte', 'PATCH', `/users/${upId}/status`, { token: admin.token, body: { status: 'SUSPENDED' } });
   await check('Compte suspendu bloqué', 'GET', '/users/me', { token: up.token, expect: 403 });
   await check('Réactiver un compte', 'PATCH', `/users/${upId}/status`, { token: admin.token, body: { status: 'ACTIVE' } });
+  await check('Un client ne peut pas déverrouiller', 'POST', `/admin/users/${upId}/unlock`, { token: client.token, body: {}, expect: 403 });
+  await check('Déverrouiller un compte', 'POST', `/admin/users/${upId}/unlock`, { token: admin.token, body: {} });
+  await check('Mot de passe trop faible refusé', 'POST', `/admin/users/${upId}/password`, { token: admin.token, body: { password: 'abc' }, expect: 400 });
+  await check('Changer le mot de passe d\'un compte', 'POST', `/admin/users/${upId}/password`, { token: admin.token, body: { password } }); // le même : la suite se reconnecte avec
   const names = { fr: 'Test', ar: 'Test', en: 'Test' };
   const catalogs = [
     ['regions', { code: 'zone_test', country: 'TN', nameI18n: names }, { nameI18n: { ...names, fr: 'Modifié' } }],
@@ -465,6 +469,31 @@ try {
   await check('Supprimer un document', 'DELETE', `/documents/${extraDoc.id}`, { token: last.token });
   await check('Déconnexion', 'POST', '/auth/logout', { body: { refreshToken: last.refresh } });
   await check('Session fermée après déconnexion', 'POST', '/auth/refresh', { body: { refreshToken: last.refresh }, expect: 401 });
+
+  section('Script des comptes de test');
+  for (const label of ['création', 'relance sans doublon']) {
+    const run = start(join(here, 'creer-comptes-test.mjs'), {}, [], ['--url', base]);
+    run.stdin.end(`trop\n${password}\n${password}\n`);
+    const exit = await new Promise((ok) => run.on('exit', ok));
+    const made = db.users.filter((u) => u.email.endsWith('@trustmove.test'));
+    report(`Script comptes-test : ${label}`, exit === 0 && made.length === 2 ? null : `sortie ${exit}, ${made.length} comptes`);
+  }
+  const testPro = db.users.find((u) => u.email === 'transitaire@trustmove.test');
+  await check('Transitaire de test approuvé', 'POST', '/admin/providers/verification', { token: admin.token, body: { userId: testPro?.id, status: 'APPROVED' } });
+  const [tc, tp] = [await login('Connexion client de test', 'client@trustmove.test'), await login('Connexion transitaire de test', 'transitaire@trustmove.test')];
+  const tr = await check('Demande du client de test', 'POST', '/transits', { token: tc.token, body: transit });
+  await check('Offre du transitaire de test', 'POST', '/offers', { token: tp.token, body: { requestType: 'TRANSIT', requestId: tr.id, amount: 10, currency: 'TND', serviceDurationDays: 1 } });
+  for (const [zone, code] of [['sousse', 'port_sousse'], ['sfax', 'port_sfax'], ['carthage', 'airport_tunis'], ['monastir', 'port_monastir'], ['rades', 'port_rades']]) {
+    await check(`Choisir la zone ${zone}`, 'PATCH', '/users/me/provider-profile', { token: tp.token, body: { zones: [zone] } });
+    const mine = db.provider_profiles.find((x) => x.user_id === testPro?.id);
+    const place = db.locations.find((l) => l.code === code).id;
+    report(`Zone ${zone} enregistrée`, db.professional_locations.some((l) => l.provider_profile_id === mine?.id && l.location_id === place) ? null : 'aucun lieu lié : ce transitaire ne verrait pas les demandes de cette zone');
+  }
+
+  const essai = start(join(here, 'offre-test.mjs'), {}, [], ['client@trustmove.test', '--url', base]);
+  essai.stdin.end(`${password}\ntransitaire@trustmove.test\n${password}\n`);
+  const fin = await new Promise((ok) => essai.on('exit', ok));
+  report('Script offre-test : demande, offre et choix', fin === 0 ? null : `sortie ${fin}`);
 
   section('Contrôles');
   const missing = (await routes()).filter((r) => {

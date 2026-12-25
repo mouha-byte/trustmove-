@@ -6,6 +6,8 @@ import {
   BadRequestException,
   Optional,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { hashPassword } from '../../common/utils/password.js';
 import { SupabaseService } from '../../database/supabase.service.js';
 import { AppCacheService } from '../../database/app-cache.service.js';
 import {
@@ -29,7 +31,63 @@ export class AdminService {
     private supabase: SupabaseService,
     // Optional: unit tests construct the service without the Redis module.
     @Optional() private appCache?: AppCacheService,
+    @Optional() private config?: ConfigService,
   ) {}
+
+  /**
+   * Target of a support action on someone's credentials. Another super admin
+   * is refused: taking over an administrator account must not be one click.
+   */
+  private async findSupportTarget(userId: string) {
+    const user = await this.supabase.findAuthUserById(userId);
+    if (!user || user.deleted_at)
+      throw new NotFoundException('Utilisateur introuvable');
+    if (user.role === USER_ROLES.SUPER_ADMIN) {
+      throw new ForbiddenException(
+        'Un compte Super Admin se gère avec « Mot de passe oublié »',
+      );
+    }
+    return user;
+  }
+
+  async unlockUser(userId: string, adminId: string) {
+    await this.findSupportTarget(userId);
+    await this.supabase.updateAuthUserRecord(userId, {
+      failed_logins: 0,
+      locked_until: null,
+    });
+    await this.supabase.createAuditLog({
+      actorId: adminId,
+      action: 'ADMIN_UNLOCK_USER',
+      entity: 'users',
+      entityId: userId,
+    });
+    return { message: 'Compte déverrouillé' };
+  }
+
+  async setUserPassword(userId: string, password: string, adminId: string) {
+    await this.findSupportTarget(userId);
+    const passwordHash = await hashPassword(password, {
+      memoryCost: this.config?.get<number>('auth.argon2MemoryCost') ?? 65536,
+      timeCost: this.config?.get<number>('auth.argon2TimeCost') ?? 3,
+      parallelism: this.config?.get<number>('auth.argon2Parallelism') ?? 4,
+    });
+    await this.supabase.updateAuthUserRecord(userId, {
+      password_hash: passwordHash,
+      failed_logins: 0,
+      locked_until: null,
+      updated_at: new Date().toISOString(),
+    });
+    // The old password may be known to someone else: close every session.
+    await this.supabase.revokeAllAuthSessions(userId);
+    await this.supabase.createAuditLog({
+      actorId: adminId,
+      action: 'ADMIN_SET_USER_PASSWORD',
+      entity: 'users',
+      entityId: userId,
+    });
+    return { message: 'Mot de passe changé' };
+  }
 
   async validateDocument(dto: ValidateDocumentDto, adminId: string) {
     const user = await this.supabase.findAuthUserById(dto.userId);

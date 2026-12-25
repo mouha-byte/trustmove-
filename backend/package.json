@@ -9,6 +9,7 @@
   "scripts": {
     "clictopay:mock": "node scripts/clictopay-mock.mjs",
     "test:backend": "node scripts/test-backend.mjs",
+    "comptes-test": "node scripts/creer-comptes-test.mjs",
     "build": "nest build",
     "deploy": "nest deploy",
     "format": "prettier --write \"src/**/*.ts\"",

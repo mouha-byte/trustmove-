@@ -80,6 +80,8 @@ export const ENDPOINTS = {
     updateSetting: 'admin/settings',
     validateDocument: 'admin/documents/validate',
     decideProviderVerification: 'admin/providers/verification',
+    unlockUser: (id: string) => `admin/users/${id}/unlock`,
+    setUserPassword: (id: string) => `admin/users/${id}/password`,
     providerDocuments: (providerProfileId: string) => `admin/providers/${providerProfileId}/documents`,
     providerDocumentRequirements: (providerProfileId: string) => `admin/providers/${providerProfileId}/document-requirements`,
     integrationsHealth: 'admin/integrations/health',

@@ -133,7 +133,8 @@ export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHo
             <Logo size={46} />
           </Animated.View>
           <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* Le nom de la marque se lit de gauche à droite, même en arabe (sinon « MoveTrust »). */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', direction: 'ltr' }}>
               <Txt w="extra" size={19} color={colors.text}>Trust</Txt>
               <Txt w="extra" size={19} color={colors.carmine}>Move</Txt>
             </View>
@@ -332,7 +333,7 @@ const styles = {
     shadowOffset: { width: 0, height: 10 },
   },
   heroGradient: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0 },
-  heroCopy: { maxWidth: '78%' as const, zIndex: 2 },
+  heroCopy: { maxWidth: '76%' as const, zIndex: 2 },
   heroOrb: { position: 'absolute' as const, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.10)' },
   heroOrbOne: { width: 116, height: 116, end: -34, bottom: -42 },
   heroOrbTwo: { width: 66, height: 66, start: '42%' as const, top: -28, backgroundColor: 'rgba(255,255,255,0.08)' },
@@ -349,7 +350,7 @@ const styles = {
     elevation: 5,
   },
   floatOne: { width: 44, height: 44, end: 17, top: 16 },
-  floatTwo: { width: 38, height: 38, end: 69, top: 56 },
+  floatTwo: { width: 38, height: 38, end: 42, top: 60 }, // à côté du texte, sans le recouvrir
   floatThree: { width: 34, height: 34, end: 16, top: 91 },
   primaryAction: { borderRadius: 26, overflow: 'hidden' as const, elevation: 8, shadowColor: '#0B4A82', shadowOpacity: 0.25, shadowRadius: 15, shadowOffset: { width: 0, height: 8 } },
   actionGradient: { minHeight: 94, borderRadius: 26, padding: 16, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 13, overflow: 'hidden' as const },

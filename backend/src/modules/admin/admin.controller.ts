@@ -25,6 +25,7 @@ import {
   UpdateSettingDto,
   ValidateDocumentDto,
   DecideProviderVerificationDto,
+  SetUserPasswordDto,
 } from './dto/admin.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { ActiveAccountGuard } from '../../common/guards/active-account.guard.js';
@@ -90,6 +91,31 @@ export class AdminController {
   @Permissions('settings:write')
   updateSetting(@Body() dto: UpdateSettingDto, @GetUser() user: any) {
     return this.adminSettings.updateSetting(dto, user.id);
+  }
+
+  // Both routes keep the class-level SUPER_ADMIN restriction.
+  @Post('users/:userId/unlock')
+  @ApiOperation({ summary: 'Unlock an account locked after failed logins' })
+  @Permissions('users:update:status')
+  unlockUser(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @GetUser() user: any,
+  ) {
+    return this.admin.unlockUser(userId, user.id);
+  }
+
+  @Post('users/:userId/password')
+  @ApiOperation({
+    summary: 'Set a new password for a user and revoke their sessions',
+  })
+  @ApiBody({ type: SetUserPasswordDto })
+  @Permissions('users:update:status')
+  setUserPassword(
+    @Param('userId', ParseUUIDPipe) userId: string,
+    @Body() dto: SetUserPasswordDto,
+    @GetUser() user: any,
+  ) {
+    return this.admin.setUserPassword(userId, dto.password, user.id);
   }
 
   @Post('documents/validate')

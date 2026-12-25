@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { Sparkles } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -18,10 +18,25 @@ import { offerState, requestState } from '../../utils/derive';
 export function ProDashboardScreen({ navigation }: BottomTabScreenProps<TabParamList, 'ProDashboard'>) {
   const { t } = useLang();
   const { colors } = useTheme();
-  const { user, available, offers, requests, dataLoading, dataError, refreshData } = useApp();
+  const { user, available, offers, requests, dataLoading, dataError, refreshData, refreshAuth } = useApp();
   const stackNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const pro = user?.pro;
   const approved = pro?.status === 'approved';
+
+  // La décision de l'administrateur arrive par le serveur : tant que le compte
+  // n'est pas approuvé, on relit le profil toutes les 30 s.
+  useEffect(() => {
+    if (approved) return;
+    const timer = setInterval(() => { refreshAuth().catch(() => undefined); }, 30000);
+    return () => clearInterval(timer);
+  }, [approved, refreshAuth]);
+
+  // Compte tout juste approuvé : on recharge les demandes disponibles.
+  const wasApproved = React.useRef(approved);
+  useEffect(() => {
+    if (approved && !wasApproved.current) refreshData().catch(() => undefined);
+    wasApproved.current = approved;
+  }, [approved, refreshData]);
 
   const chosen = offers.filter((o) => offerState(o, requests.find((r) => r.id === o.requestId)) === 'selected');
   const files = requests.filter((r) => chosen.some((o) => o.id === r.selectedOfferId));
@@ -80,7 +95,7 @@ export function ProDashboardScreen({ navigation }: BottomTabScreenProps<TabParam
       refreshControl={
         <RefreshControl
           refreshing={dataLoading}
-          onRefresh={() => { if (!dataLoading) refreshData().catch(() => undefined); }}
+          onRefresh={() => { if (!dataLoading) Promise.all([refreshAuth(), refreshData()]).catch(() => undefined); }}
           tintColor={colors.blue}
           colors={[colors.blue]}
           progressBackgroundColor={colors.surfaceElevated}

@@ -1,4 +1,12 @@
-import { IsString, IsNotEmpty, IsOptional, IsIn, MaxLength } from 'class-validator';
+import {
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsIn,
+  MaxLength,
+  Length,
+  Matches,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type { AccountStatus } from '../../../database/supabase.service.js';
 
@@ -76,4 +84,16 @@ export class ValidateDocumentDto {
   @IsOptional()
   @IsString()
   notes?: string;
+}
+
+export class SetUserPasswordDto {
+  @ApiProperty({ description: 'New password (8+ characters, letters and digits)' })
+  @IsString()
+  @Length(8, 128, {
+    message: 'Le mot de passe doit contenir au moins 8 caractères',
+  })
+  @Matches(/^(?=.*[A-Za-z])(?=.*\d)/, {
+    message: 'Le mot de passe doit contenir des lettres et des chiffres',
+  })
+  password: string;
 }

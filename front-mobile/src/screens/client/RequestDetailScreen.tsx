@@ -18,6 +18,15 @@ export function RequestDetailScreen({ route, navigation }: NativeStackScreenProp
   const { t, lang } = useLang();
   const { colors } = useTheme();
   const { requests, offers, chooseOffer, devGenerateOffers, dataLoading, dataError, refreshData } = useApp();
+
+  // Les offres arrivent du serveur pendant que le client attend : on recharge à
+  // l'ouverture de la demande puis toutes les 30 s.
+  React.useEffect(() => {
+    const reload = () => { refreshData().catch(() => undefined); };
+    reload();
+    const timer = setInterval(reload, 30000);
+    return () => clearInterval(timer);
+  }, [refreshData]);
   const toast = useToast();
   const r = requests.find((x) => x.id === route.params.id);
   const [pick, setPick] = useState<string | null>(null);

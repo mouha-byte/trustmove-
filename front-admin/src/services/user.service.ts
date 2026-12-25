@@ -44,6 +44,14 @@ export class UserService {
     return result;
   }
 
+  async unlock(id: string): Promise<void> {
+    await api.post(ENDPOINTS.admin.unlockUser(id), {});
+  }
+
+  async setPassword(id: string, password: string): Promise<void> {
+    await api.post(ENDPOINTS.admin.setUserPassword(id), { password });
+  }
+
   async updateProviderProfile(input: UpdateProviderProfileInput): Promise<AuthUser> {
     const result = await api.patch<AuthUser>(ENDPOINTS.users.providerProfile, input);
     invalidateGetCache(/^(users|admin)/);

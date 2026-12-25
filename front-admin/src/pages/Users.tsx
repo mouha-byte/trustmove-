@@ -27,7 +27,8 @@ export default function Users() {
   const [q, setQ] = useState('');
   const [role, setRole] = useState<'all' | 'CLIENT' | 'TRANSITAIRE' | 'SUPER_ADMIN' | 'RESPONSABLE_OPERATIONS'>('all');
   const [sel, setSel] = useState<any | null>(null);
-  const [modal, setModal] = useState<null | 'suspend' | 'verify'>(null);
+  const [modal, setModal] = useState<null | 'suspend' | 'verify' | 'password'>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -213,7 +214,43 @@ export default function Users() {
             ) : (
               <button className="btn ok" disabled>Réservé au Super Admin</button>
             )}
+            {isSuperAdmin && current.role !== 'SUPER_ADMIN' && (
+              <>
+                <button
+                  className="btn secondary"
+                  disabled={busy}
+                  onClick={() => {
+                    setBusy(true);
+                    userService
+                      .unlock(current.id)
+                      .then(() => toast.show('Compte déverrouillé.'))
+                      .catch((e: any) => toast.show(e.message || 'Échec du déverrouillage.', true))
+                      .finally(() => setBusy(false));
+                  }}
+                >
+                  Déverrouiller
+                </button>
+                <button className="btn secondary" onClick={() => setModal('password')}>
+                  Changer le mot de passe
+                </button>
+              </>
+            )}
           </div>
+          {modal === 'password' && (
+            <PasswordModal
+              name={current.email}
+              onClose={() => setModal(null)}
+              onSave={(password) =>
+                userService
+                  .setPassword(current.id, password)
+                  .then(() => {
+                    toast.show('Mot de passe changé.');
+                    setModal(null);
+                  })
+                  .catch((e: any) => toast.show(e.message || 'Échec du changement de mot de passe.', true))
+              }
+            />
+          )}
           {modal === 'suspend' && (
             <DecisionModal
               title={current.status === 'ACTIVE' ? 'Suspendre ce compte' : 'Réactiver ce compte'}
@@ -273,5 +310,45 @@ export default function Users() {
       )}
       {toast.node}
     </>
+  );
+}
+
+/** Nouveau mot de passe d'un utilisateur, saisi deux fois (support : compte bloqué ou oubli). */
+function PasswordModal({ name, onSave, onClose }: {
+  name: string; onSave: (password: string) => Promise<void>; onClose: () => void;
+}) {
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const weak = password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password);
+  const differs = password !== again;
+  return (
+    <Modal title="Changer le mot de passe" onClose={busy ? () => {} : onClose}>
+      <p className="text-2" style={{ marginBottom: 12 }}>
+        Compte : {name}. Ses sessions ouvertes seront fermées et le verrouillage levé.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (weak || differs || busy) return;
+          setBusy(true);
+          void onSave(password).finally(() => setBusy(false));
+        }}
+      >
+        <div className="field">
+          <label>Nouveau mot de passe (8 caractères, lettres et chiffres)</label>
+          <input className="input" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        <div className="field">
+          <label>Confirmer le mot de passe</label>
+          <input className="input" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />
+          {again && differs && <span className="error-text">Les deux saisies sont différentes.</span>}
+        </div>
+        <div className="actions">
+          <button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button>
+          <button type="submit" className="btn" disabled={busy || weak || differs}>Enregistrer</button>
+        </div>
+      </form>
+    </Modal>
   );
 }
