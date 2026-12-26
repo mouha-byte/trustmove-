@@ -18,6 +18,7 @@ const RequestsList = lazy(() => import('./pages/Requests').then((m) => ({ defaul
 const RequestDetail = lazy(() => import('./pages/Requests').then((m) => ({ default: m.RequestDetail })));
 const Offers = lazy(() => import('./pages/Offers').then((m) => ({ default: m.default })));
 const Payments = lazy(() => import('./pages/Payments').then((m) => ({ default: m.default })));
+const AuditLog = lazy(() => import('./pages/AuditLog'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.default })));
 const ProviderProfile = lazy(() => import('./pages/ProviderProfile').then((m) => ({ default: m.default })));
 const MyProfile = lazy(() => import('./pages/MyProfile').then((m) => ({ default: m.default })));
@@ -64,7 +65,7 @@ const legacyRedirects: RouteObject[] = [
   { path: 'offres', element: <LegacyRedirect to="/admin/offers" />, handle: SEGMENT_SKIP_HANDLE },
   { path: 'paiements', element: <LegacyRedirect to="/admin/payments" />, handle: SEGMENT_SKIP_HANDLE },
   { path: 'reglages', element: <LegacyRedirect to="/admin/settings" />, handle: SEGMENT_SKIP_HANDLE },
-  { path: 'journal', element: <Navigate to="/admin/dashboard" replace />, handle: SEGMENT_SKIP_HANDLE },
+  { path: 'journal', element: <LegacyRedirect to="/admin/audit" />, handle: SEGMENT_SKIP_HANDLE },
   { path: 'mon-profil', element: <LegacyRedirect to="/admin/mon-profil" />, handle: SEGMENT_SKIP_HANDLE },
   { path: 'profil', element: <LegacyRedirect to="/admin/profil" />, handle: SEGMENT_SKIP_HANDLE },
 ];
@@ -134,6 +135,10 @@ const authenticatedRoutes: RouteObject[] = [
       {
         path: 'admin/settings',
         element: <Protected element={<SettingsPage />} allowedRoles={['SUPER_ADMIN']} />,
+      },
+      {
+        path: 'admin/audit',
+        element: <Protected element={<AuditLog />} allowedRoles={['SUPER_ADMIN']} />,
       },
       {
         path: 'admin/mon-profil',

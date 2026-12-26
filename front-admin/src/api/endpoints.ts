@@ -76,6 +76,7 @@ export const ENDPOINTS = {
   // --- Admin ---
   admin: {
     dashboard: 'admin/dashboard',
+    auditLogs: 'admin/audit-logs',
     settings: 'admin/settings',
     updateSetting: 'admin/settings',
     validateDocument: 'admin/documents/validate',

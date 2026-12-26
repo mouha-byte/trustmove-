@@ -10,12 +10,44 @@
  *   PATCH  /payments/:id/cancel      -> (payments:cancel) { reason }
  */
 
-import { api } from '../api/client';
+import { api, invalidateGetCache } from '../api/client';
 import { ENDPOINTS } from '../api/endpoints';
 import type { CreatePaymentInput, CancelPaymentInput, ConfirmLocalPaymentInput } from '../api/api.types';
 import type { PaginatedResponse } from '../api/api.types';
 
+/** Row of GET /payments for an admin (table `payments` + client and request labels). */
+export interface PaymentRow {
+  id: string;
+  reference_number: string | null;
+  status: string;
+  payment_method: string | null;
+  payment_provider: string | null;
+  amount: number | null;
+  paid_at: string | null;
+  created_at: string;
+  client_name: string | null;
+  request_id: string | null;
+  request_reference: string | null;
+  goods_description: string | null;
+}
+
 export class PaymentService {
+  /** Every payment, all pages: the totals on the page must be complete. */
+  async listAll(): Promise<PaymentRow[]> {
+    invalidateGetCache(/^payments/);
+    const rows: PaymentRow[] = [];
+    for (let page = 1; ; page++) {
+      const r = await api.get<PaginatedResponse<PaymentRow>>(`${ENDPOINTS.payments.list}?page=${page}&pageSize=100`);
+      rows.push(...r.data);
+      if (page >= r.totalPages) return rows;
+    }
+  }
+
+  /** Asks ClicToPay for the real state of a payment and stores it. */
+  async verifyGateway(id: string): Promise<unknown> {
+    return api.post<unknown>(ENDPOINTS.payments.verifyGateway(id), {});
+  }
+
   async list(page?: number, pageSize?: number): Promise<unknown[]> {
     const params = new URLSearchParams();
     if (page) params.set('page', String(page));

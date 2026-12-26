@@ -236,7 +236,7 @@ export function startFakeSupabase() {
       });
     } else {
       rows = db[table].filter(filters(table, url.searchParams));
-      if (req.method === 'PATCH') { const d = JSON.parse(body.toString()); rows.forEach((r) => update(table, r, d)); }
+      if (req.method === 'PATCH') { const d = JSON.parse(body.toString()); rows.forEach((r) => update(table, r, d)); if (table === 'payments' && d.status === 'succeeded') rows.forEach(completePaymentStage); }
       if (req.method === 'DELETE') db[table] = db[table].filter((r) => !rows.includes(r));
     }
     const order = split(url.searchParams.get('order') ?? '').map((o) => o.split('.'));
@@ -266,6 +266,12 @@ export function startFakeSupabase() {
   const createStages = (file) => db.execution_stage_templates
     .filter((t) => t.execution_type === file.execution_type && t.is_active !== false)
     .forEach((t) => insert('execution_stages', { execution_file_id: file.id, template_id: t.id, sequence_number: t.sequence_number, code: t.code, status: 'not_started', update_mode: t.update_mode ?? 'manual' }));
+
+  // Comme en production : un paiement validé termine l'étape 7 dans la base, avant le serveur.
+  const completePaymentStage = (payment) => {
+    const stage = db.execution_stages.find((s) => s.execution_file_id === payment.execution_file_id && s.update_mode === 'automatic');
+    if (stage) Object.assign(stage, { status: 'completed', notes: 'TrustMove payment confirmed', completed_at: new Date().toISOString() });
+  };
 
   const server = createServer(async (req, res) => {
     const chunks = [];

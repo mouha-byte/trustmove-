@@ -368,12 +368,13 @@ export class PaymentsService {
     const { page = 1, pageSize = 20 } = options;
 
     if (ADMIN_ROLES.includes(user.role)) {
-      return this.supabase.findMany<any>('payments', {
+      const result = await this.supabase.findMany<any>('payments', {
         orderBy: [{ column: 'created_at', ascending: false }],
         page,
         pageSize,
         withCount: true,
       });
+      return { ...result, data: await this.withAdminLabels(result.data) };
     }
     if (user.role === USER_ROLES.CLIENT) {
       return this.supabase.findPaymentsByClient(user.id, {
@@ -397,6 +398,43 @@ export class PaymentsService {
       });
     }
     return { data: [], count: 0, page, pageSize, totalPages: 0 };
+  }
+
+  /** Client name and request reference shown on the admin payments page. */
+  private async withAdminLabels(payments: any[]): Promise<any[]> {
+    const ids = (rows: any[], key: string) =>
+      rows.map((r) => r[key]).filter(Boolean);
+    const [files, clients] = await Promise.all([
+      this.supabase.findManyByIds(
+        'execution_files',
+        ids(payments, 'execution_file_id'),
+        'id, request_id',
+      ),
+      this.supabase.findManyByIds(
+        'users',
+        ids(payments, 'client_id'),
+        'id, first_name, last_name, email',
+      ),
+    ]);
+    const requests = await this.supabase.findManyByIds(
+      'requests',
+      ids(files, 'request_id'),
+      'id, reference_number, goods_description',
+    );
+    const byId = (rows: any[]) => new Map(rows.map((r) => [r.id, r]));
+    const [fileById, clientById, requestById] = [files, clients, requests].map(byId);
+    return payments.map((p) => {
+      const request = requestById.get(fileById.get(p.execution_file_id)?.request_id);
+      const client = clientById.get(p.client_id);
+      const name = [client?.first_name, client?.last_name].filter(Boolean).join(' ');
+      return {
+        ...p,
+        client_name: name || client?.email || null,
+        request_id: request?.id ?? null,
+        request_reference: request?.reference_number ?? null,
+        goods_description: request?.goods_description ?? null,
+      };
+    });
   }
 
   private async ensurePaymentAccess(payment: any, user: any) {
@@ -521,29 +559,32 @@ export class PaymentsService {
           s.is_payment_stage === true ||
           s.update_mode === 'automatic',
       );
-      if (!stage || stage.status === 'completed') return;
+      if (!stage) return;
 
-      const now = new Date().toISOString();
-      const wasInProgress = stage.status === 'in_progress';
-      await this.supabase.updateExecutionStageRecord(stage.id, {
-        status: 'completed',
-        notes: stage.notes ?? `Paiement ${payment.reference_number} confirmé`,
-        updated_by: actorId ?? payment.client_id,
-        started_at: stage.started_at ?? now,
-        completed_at: now,
-        last_updated_at: now,
-      });
-      await this.supabase.insertExecutionStageHistory({
-        execution_stage_id: stage.id,
-        previous_status: stage.status,
-        new_status: 'completed',
-        previous_notes: stage.notes ?? null,
-        new_notes:
-          stage.notes ?? `Paiement ${payment.reference_number} confirmé`,
-        exception_description: null,
-        updated_by: actorId ?? payment.client_id,
-      });
-      void wasInProgress;
+      // In production a database trigger completes this stage as soon as the
+      // payment succeeds. The notifications below must still be sent: this runs
+      // once per payment (see the conditional update in applyStatusTransition).
+      if (stage.status !== 'completed') {
+        const now = new Date().toISOString();
+        await this.supabase.updateExecutionStageRecord(stage.id, {
+          status: 'completed',
+          notes: stage.notes ?? `Paiement ${payment.reference_number} confirmé`,
+          updated_by: actorId ?? payment.client_id,
+          started_at: stage.started_at ?? now,
+          completed_at: now,
+          last_updated_at: now,
+        });
+        await this.supabase.insertExecutionStageHistory({
+          execution_stage_id: stage.id,
+          previous_status: stage.status,
+          new_status: 'completed',
+          previous_notes: stage.notes ?? null,
+          new_notes:
+            stage.notes ?? `Paiement ${payment.reference_number} confirmé`,
+          exception_description: null,
+          updated_by: actorId ?? payment.client_id,
+        });
+      }
 
       const request = await this.supabase.findRequestById(file.request_id);
       if (request?.client_id) {

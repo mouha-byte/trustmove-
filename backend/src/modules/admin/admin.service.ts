@@ -35,6 +35,39 @@ export class AdminService {
   ) {}
 
   /**
+   * Audit trail, newest first. old/new values, IP and user agent are left out:
+   * they can hold personal data the page does not need.
+   */
+  async auditLogs(page: number, pageSize: number) {
+    const result = await this.supabase.findAuditLogs({
+      select: 'id, user_id, action, entity_type, entity_id, created_at',
+      page,
+      pageSize,
+      withCount: true,
+    });
+    const users = await this.supabase.findManyByIds(
+      'users',
+      result.data.map((l: any) => l.user_id).filter(Boolean),
+      'id, first_name, last_name, email, role',
+    );
+    const byId = new Map(users.map((u: any) => [u.id, u]));
+    return {
+      ...result,
+      data: result.data.map((l: any) => {
+        const u = byId.get(l.user_id);
+        const name = [u?.first_name, u?.last_name].filter(Boolean).join(' ');
+        return {
+          ...l,
+          user_name: name || null,
+          user_email: u?.email ?? null,
+          user_role: u?.role ?? null,
+        };
+      }),
+    };
+  }
+
+
+  /**
    * Target of a support action on someone's credentials. Another super admin
    * is refused: taking over an administrator account must not be one click.
    */

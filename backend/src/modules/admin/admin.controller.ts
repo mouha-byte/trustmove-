@@ -64,6 +64,21 @@ export class AdminController {
     return this.adminDashboard.getDashboard(user.id, user.role);
   }
 
+  @Get('audit-logs')
+  @ApiOperation({ summary: 'Audit trail, newest first (SUPER_ADMIN)' })
+  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
+  @ApiQuery({ name: 'pageSize', required: false, type: Number, example: 50 })
+  @ApiResponse({ status: 200, description: 'Paginated audit entries' })
+  @Permissions('audit-logs:read')
+  auditLogs(@Query('page') page?: string, @Query('pageSize') pageSize?: string) {
+    const positive = (v: string | undefined, fallback: number, max: number) =>
+      Math.min(Math.max(Math.trunc(Number(v)) || fallback, 1), max);
+    return this.admin.auditLogs(
+      positive(page, 1, 100_000),
+      positive(pageSize, 50, 100),
+    );
+  }
+
   @Get('settings')
   @ApiOperation({ summary: 'Get all dynamic settings' })
   @ApiResponse({ status: 200, description: 'Settings list' })

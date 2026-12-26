@@ -123,9 +123,9 @@ export default function Dashboard() {
   const pendingOffers = offers.filter((o: any) => o.status === 'pending').length;
   const rejectedOffers = offers.filter((o: any) => o.status === 'rejected').length;
 
-  const paidPayments = payments.filter((p: any) => p.payment_status === 'COMPLETED' || p.payment);
-  const pendingPayments = payments.filter((p: any) => (p.selected_offer_id && !p.payment) || p.payment_status === 'PENDING');
-  const collected = paidPayments.reduce((a: number, r: any) => a + (r.payment?.amount ?? r.amount ?? 0), 0);
+  const paidPayments = payments.filter((p: any) => p.status === 'succeeded');
+  const pendingPayments = payments.filter((p: any) => p.status === 'pending' || p.status === 'processing');
+  const collected = paidPayments.reduce((a: number, r: any) => a + Number(r.amount ?? 0), 0);
 
   const suspendedUsers = users.filter((u: any) => u.status === 'SUSPENDED' || u.status === 'DISABLED').length;
 
@@ -252,15 +252,15 @@ export default function Dashboard() {
         </div>
         {isSuperAdmin && (
         <div className="card">
-          <div className="row between"><h3>Dossiers en attente de paiement (étape 7)</h3><Link to="/paiements">Paiements</Link></div>
+          <div className="row between"><h3>Paiements non terminés</h3><Link to="/paiements">Paiements</Link></div>
           {pendingPayments.length === 0 ? (
-            <p className="muted">Aucun dossier en attente de paiement.</p>
+            <p className="muted">Aucun paiement en attente.</p>
           ) : (
             <div className="stack">
               {pendingPayments.slice(0, 6).map((r: any) => (
                 <div key={r.id} className="row between">
-                  <Link to={`/demandes/${r.id}`} className="row between" style={{ color: 'inherit', flex: 1 }}>
-                    <span><b>{r.reference_number || r.ref}</b><br /><span className="muted">{r.goods_description || r.description}</span></span>
+                  <Link to="/paiements" className="row between" style={{ color: 'inherit', flex: 1 }}>
+                    <span><b>{r.reference_number || '—'}</b><br /><span className="muted">{fmtMoney(r.amount)} DT</span></span>
                     <Badge tone="warn">À encaisser</Badge>
                   </Link>
                 </div>

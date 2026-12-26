@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { BadgeCheck, CreditCard, FileText, LayoutDashboard, LogOut, Menu, Moon, Settings, Sun, Tag, Truck, Users, User, X } from 'lucide-react';
+import { BadgeCheck, CreditCard, FileText, LayoutDashboard, LogOut, Menu, Moon, ScrollText, Settings, Sun, Tag, Truck, Users, User, X } from 'lucide-react';
 import { useStore } from '../store/store';
 
 export default function Layout() {
@@ -60,7 +60,10 @@ export default function Layout() {
       : []),
     { to: '/mon-profil', label: 'Mon profil', icon: User },
     ...(isSuperAdmin
-      ? [{ to: '/reglages', label: 'Réglages', icon: Settings }]
+      ? [
+          { to: '/reglages', label: 'Réglages', icon: Settings },
+          { to: '/journal', label: 'Journal d’audit', icon: ScrollText },
+        ]
       : []),
   ];
 

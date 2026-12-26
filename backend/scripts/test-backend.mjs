@@ -346,6 +346,10 @@ try {
   await check('Étape 2 : démarrer (suivi)', 'PATCH', `/tracking/${file.id}/stages/${stages[1]?.id}`, { token: pro.token, body: { stageNumber: 2 } });
   await stage(2, 'complete');
   for (const n of [3, 4, 5, 6]) { await stage(n, 'start'); await stage(n, 'complete'); }
+  {
+    const sent = db.notifications.filter((n) => n.notification_type === 'STAGE_UPDATED' && n.request_id === main.requestId && n.metadata?.step === 3).length;
+    report('Une seule notification par étape terminée', sent === 1 ? null : `${sent} notifications pour l'étape 3`);
+  }
   await check('Étape 7 interdite au transitaire', 'PATCH', `/execution-dossiers/${file.id}/stages/7/start`, { token: pro.token, body: { stageNumber: 7 }, expect: 403 });
   await check('Clôture trop tôt refusée', 'PATCH', `/execution-dossiers/${file.id}/close`, { token: pro.token, expect: 400 });
 
@@ -368,6 +372,14 @@ try {
   const s7 = db.execution_stages.find((s) => s.execution_file_id === file.id && s.sequence_number === 7);
   report('Étape 7 terminée automatiquement', s7?.status === 'completed' ? null : `statut ${s7?.status}`);
   await check('Mes paiements', 'GET', '/payments', { token: client.token });
+  {
+    const sent = db.notifications.filter((n) => n.notification_type === 'PAYMENT_CONFIRMED' && n.payment_id === p.id);
+    const users = new Set(sent.map((n) => n.user_id));
+    report('Paiement : une notification au client et une au transitaire', sent.length === 2 && users.size === 2 ? null : `${sent.length} notification(s)`);
+  }
+  await check('Paiements (admin) : client et dossier affichés', 'GET', '/payments?pageSize=100', {
+    token: admin.token, verify: (d) => { const x = d.data.find((y) => y.id === p.id); return x?.status === 'succeeded' && x.client_name === 'Nouveau Test' && x.request_id === main.requestId && Boolean(x.request_reference); },
+  });
   for (const n of [8, 9, 10, 11]) { await stage(n, 'start'); await stage(n, 'complete'); }
   await check('Clôturer le dossier', 'PATCH', `/execution-dossiers/${file.id}/close`, { token: pro.token });
   await check('Historique du dossier', 'GET', `/execution-dossiers/${file.id}/history`, { token: client.token });
@@ -405,6 +417,11 @@ try {
   await check('Tableau de bord', 'GET', '/admin/dashboard', { token: admin.token });
   await check('Tableau de bord (opérations)', 'GET', '/admin/dashboard', { token: ops.token });
   await check('Admin interdit à un client', 'GET', '/admin/dashboard', { token: client.token, expect: 403 });
+  await check('Journal d\'audit', 'GET', '/admin/audit-logs?page=1&pageSize=10', {
+    token: admin.token, verify: (d) => d.data.length === 10 && d.count > 10 && d.data.some((l) => l.user_email) && !d.data.some((l) => 'new_values' in l || 'ip_address' in l),
+  });
+  await check('Journal interdit à un client', 'GET', '/admin/audit-logs', { token: client.token, expect: 403 });
+  await check('Journal interdit aux opérations', 'GET', '/admin/audit-logs', { token: ops.token, expect: 403 });
   await check('Réglages', 'GET', '/admin/settings', { token: admin.token });
   await check('Modifier un réglage', 'PATCH', '/admin/settings', { token: admin.token, body: { key: 'whatsapp_number', value: '21620000000' } });
   await check('Contact WhatsApp', 'GET', '/whatsapp/contact');

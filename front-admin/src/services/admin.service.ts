@@ -11,7 +11,7 @@
 
 import { api, invalidateGetCache } from '../api/client';
 import { ENDPOINTS } from '../api/endpoints';
-import type { UpdateSettingInput, DecideProviderVerificationInput, ValidateDocumentInput } from '../api/api.types';
+import type { PaginatedResponse, UpdateSettingInput, DecideProviderVerificationInput, ValidateDocumentInput } from '../api/api.types';
 
 export interface AdminDashboardData {
   users: any[];
@@ -22,7 +22,21 @@ export interface AdminDashboardData {
   serverTimestamp?: string;
 }
 
+export type AuditLogPage = PaginatedResponse<{
+  id: string;
+  action: string;
+  created_at: string;
+  user_name: string | null;
+  user_email: string | null;
+  user_role: string | null;
+}>;
+
 export class AdminService {
+  async auditLogs(page: number): Promise<AuditLogPage> {
+    invalidateGetCache(/^admin\/audit-logs/);
+    return api.get<AuditLogPage>(`${ENDPOINTS.admin.auditLogs}?page=${page}&pageSize=50`);
+  }
+
   async dashboard(): Promise<AdminDashboardData> {
     return api.get<AdminDashboardData>(ENDPOINTS.admin.dashboard);
   }

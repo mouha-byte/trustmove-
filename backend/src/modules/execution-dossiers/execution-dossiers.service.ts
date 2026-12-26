@@ -289,7 +289,13 @@ export class ExecutionDossiersService {
       );
     }
 
-    await this.notifyStageUpdate(file, stage, actorId);
+    // Choosing « Terminée » directly makes the app send start then complete:
+    // the client already got the notification for this step, do not repeat it.
+    const justStarted =
+      action === 'COMPLETE' &&
+      !!stage.started_at &&
+      Date.now() - new Date(stage.started_at).getTime() < 15_000;
+    if (!justStarted) await this.notifyStageUpdate(file, stage, actorId);
 
     // Auto-close the file when the final stage is completed.
     if (action === 'COMPLETE') {
