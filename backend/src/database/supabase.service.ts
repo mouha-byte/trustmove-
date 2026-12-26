@@ -2286,7 +2286,7 @@ export class SupabaseService implements OnModuleInit {
       cacheKey,
       async () => {
         const r = await this.timed(
-          this.supabase
+          this.admin
             .from('execution_stage_templates')
             .select('*')
             .eq('execution_type', executionType)
@@ -2301,15 +2301,19 @@ export class SupabaseService implements OnModuleInit {
 
   async insertExecutionStages(rows: Record<string, any>[]): Promise<any[]> {
     const { data, error } = await this.timed(
-      this.supabase.from('execution_stages').insert(rows).select('*'),
+      this.admin.from('execution_stages').insert(rows).select('*'),
     );
     this.handleError(error, 'insertExecutionStages');
     return data ?? [];
   }
 
+  /**
+   * Service-role client on purpose: with row-level security the anon client
+   * gets an empty list instead of an error, which made every stage "introuvable".
+   */
   async findExecutionStages(executionFileId: string): Promise<any[]> {
     const r = await this.timed(
-      this.supabase
+      this.admin
         .from('execution_stages')
         .select(
           '*, execution_stage_templates(name_i18n, is_payment_stage, allows_outcome)',
@@ -2341,7 +2345,7 @@ export class SupabaseService implements OnModuleInit {
     const stageIds = stages.map((s: any) => s.id);
     if (!stageIds.length) return [];
     const r = await this.timed(
-      this.supabase
+      this.admin
         .from('execution_stage_history')
         .select('*')
         .in('execution_stage_id', stageIds)

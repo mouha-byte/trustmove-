@@ -255,6 +255,18 @@ export function startFakeSupabase() {
     return out[0];
   };
 
+  // Comme en production (RLS) : la clé publique ne lit que les lieux et n'écrit rien.
+  const PUBLIC_READ = new Set(['locations']);
+  const asPublic = (req, table) => {
+    if (req.headers.apikey !== 'public' || PUBLIC_READ.has(table)) return false;
+    if (req.method === 'POST') throw new PgError(401, '42501', `new row violates row-level security policy for table "${table}"`);
+    return true;
+  };
+  // Comme en production : la base crée elle-même les étapes d'un nouveau dossier.
+  const createStages = (file) => db.execution_stage_templates
+    .filter((t) => t.execution_type === file.execution_type && t.is_active !== false)
+    .forEach((t) => insert('execution_stages', { execution_file_id: file.id, template_id: t.id, sequence_number: t.sequence_number, code: t.code, status: 'not_started', update_mode: t.update_mode ?? 'manual' }));
+
   const server = createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
@@ -263,7 +275,15 @@ export function startFakeSupabase() {
     try {
       const file = url.pathname.match(/^\/storage\/v1\/object\/(.+)$/);
       const table = url.pathname.replace('/rest/v1/', '');
+      if (!file && asPublic(req, table)) {
+        res.setHeader('Content-Range', '*/0');
+        if (String(req.headers.accept).includes('vnd.pgrst.object')) throw new PgError(406, 'PGRST116', 'The result contains 0 rows');
+        res.end(req.method === 'HEAD' ? undefined : '[]');
+        return;
+      }
+      const known = new Set((db.execution_files ?? []).map((f) => f.id));
       const out = file ? storage(req.method, decodeURIComponent(file[1]), body) : rest(req, url, table, body, res);
+      if (!file && req.method === 'POST' && table === 'execution_files') db.execution_files.filter((f) => !known.has(f.id)).forEach(createStages);
       if (!file && req.method === 'POST' && !table.startsWith('rpc/')) res.statusCode = 201;
       res.end(req.method === 'HEAD' ? undefined : JSON.stringify(out));
     } catch (e) {

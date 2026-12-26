@@ -525,9 +525,13 @@ export class OffersService {
         started_at: now,
       });
 
-      const templates =
-        await this.supabase.findExecutionStageTemplates('customs');
-      if (templates.length) {
+      // The production database creates the stages itself (trigger): only insert
+      // them when they are missing, never twice.
+      const [existingStages, templates] = await Promise.all([
+        this.supabase.findExecutionStages(file.id),
+        this.supabase.findExecutionStageTemplates('customs'),
+      ]);
+      if (templates.length && !existingStages.length) {
         await this.supabase.insertExecutionStages(
           templates.map((t: any) => ({
             execution_file_id: file.id,

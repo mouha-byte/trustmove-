@@ -206,7 +206,7 @@ try {
   base = `http://127.0.0.1:${port}`;
   const backend = start(join(root, 'dist/main.js'), {
     NODE_ENV: 'development', PORT: String(port), PUBLIC_API_URL: base, TEST_SINK_PORT: String(sink.address().port),
-    SUPABASE_URL: fakeUrl, SUPABASE_ANON_KEY: 'test', SUPABASE_SERVICE_ROLE_KEY: 'test',
+    SUPABASE_URL: fakeUrl, SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'test',
     JWT_SECRET: randomBytes(32).toString('hex'), OTP_PEPPER: 'test',
     ARGON2_MEMORY_COST: '1024', ARGON2_TIME_COST: '2', ARGON2_PARALLELISM: '1',
     EMAIL_DELIVERY_ENABLED: 'true', EMAIL_OTP_ENABLED: 'true', BREVO_API_KEY: 'test', BREVO_SENDER_EMAIL: 'test@example.com',
@@ -338,6 +338,7 @@ try {
   await check('Dossier par demande', 'GET', `/execution-dossiers/transit/${main.requestId}`, { token: client.token });
   await check('Dossier interdit à un autre compte', 'GET', `/execution-dossiers/${file.id}`, { token: up.token, expect: 403 });
   await check('Suivi', 'GET', `/tracking/${file.id}`, { token: client.token });
+  report('Pas d\'étape en double', db.execution_stages.filter((x) => x.execution_file_id === file.id).length === 11 ? null : 'nombre d\'étapes incorrect');
   const stages = await check('11 étapes', 'GET', `/tracking/${file.id}/stages`, { token: client.token, verify: (d) => d.length === 11 });
   const stage = (n, action) => check(`Étape ${n} : ${action === 'start' ? 'démarrer' : 'terminer'}`, 'PATCH', `/execution-dossiers/${file.id}/stages/${n}/${action}`, { token: pro.token, body: { stageNumber: n, remarks: 'test' } });
   if (db.execution_stages.find((s) => s.execution_file_id === file.id && s.sequence_number === 1)?.status === 'in_progress') await stage(1, 'complete');
