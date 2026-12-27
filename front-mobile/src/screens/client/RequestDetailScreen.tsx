@@ -101,7 +101,7 @@ export function RequestDetailScreen({ route, navigation }: NativeStackScreenProp
   };
 
   return (
-    <Screen floatingAction={<WhatsAppFab topicKey="whatsapp.topicFileHelp" refCode={r.ref} />}>
+    <Screen floatingAction={<WhatsAppFab refCode={r.ref} />}>
       <Header title={r.ref} subtitle={t('requests.createdAt', { date: formatDate(r.createdAt, lang) })} onBack={() => navigation.goBack()} right={<RequestStateBadge state={state} />} />
 
       <Card style={{ gap: 4 }}>

@@ -11,12 +11,11 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { formatWhatsAppMessage, openWhatsApp as launchWhatsApp } from '../../utils/whatsapp';
-import type { Lang } from '../../types';
 
 export function SupportScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Support'>) {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { colors } = useTheme();
-  const { settings } = useApp();
+  const { settings, user } = useApp();
   const toast = useToast();
   const isTabScreen = (navigation.getState() as { type?: string }).type === 'tab';
 
@@ -26,16 +25,7 @@ export function SupportScreen({ navigation }: NativeStackScreenProps<RootStackPa
       toast.show(t('errors.generic'), undefined, 'error');
       return;
     }
-    const message = formatWhatsAppMessage(lang, undefined, t('whatsapp.topicConsult'), {
-      language: t('whatsapp.languageLabel'),
-      reference: t('whatsapp.referenceLabel'),
-      subject: t('whatsapp.subjectLabel'),
-      languageNames: {
-        fr: t('whatsapp.languageFr'),
-        en: t('whatsapp.languageEn'),
-        ar: t('whatsapp.languageAr'),
-      } satisfies Record<Lang, string>,
-    });
+    const message = formatWhatsAppMessage(t, user);
     const opened = await launchWhatsApp(number, message);
     if (!opened) toast.show(t('errors.generic'), undefined, 'error');
   };

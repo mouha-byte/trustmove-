@@ -214,26 +214,19 @@ export function ContactCard({ title, name, phone, email }: { title: string; name
 }
 
 /* ── Bouton WhatsApp (consultation gratuite) ── */
-export function WhatsAppButton({ topicKey = 'whatsapp.topicConsult', refCode, label, small, iconOnly }: {
-  topicKey?: string; refCode?: string; label?: string; small?: boolean; iconOnly?: boolean;
+export function WhatsAppButton({ refCode, label, small, iconOnly }: {
+  refCode?: string; label?: string; small?: boolean; iconOnly?: boolean;
 }) {
-  const { settings } = useApp();
-  const { t, lang } = useLang();
+  const { settings, user } = useApp();
+  const { t } = useLang();
   const toast = useToast();
   const open = async () => {
         const hour = new Date().getHours();
         if (hour < settings.whatsappOpenHour || hour >= settings.whatsappCloseHour) {
           toast.show(t('whatsapp.closedHours', { open: settings.whatsappOpenHour, close: settings.whatsappCloseHour }), undefined, 'info');
         }
-        const message = formatWhatsAppMessage(lang, refCode, t(topicKey), {
-          language: t('whatsapp.languageLabel'),
-          reference: t('whatsapp.referenceLabel'),
-          subject: t('whatsapp.subjectLabel'),
-          languageNames: {
-            fr: t('whatsapp.languageFr'), ar: t('whatsapp.languageAr'), en: t('whatsapp.languageEn'),
-          },
-        });
-        const ok = await openWhatsApp(settings.whatsappNumber, message);
+        const message = formatWhatsAppMessage(t, user, refCode);
+    const ok = await openWhatsApp(settings.whatsappNumber, message);
         if (!ok) toast.show(t('toast.whatsappError'), undefined, 'error');
   };
   if (iconOnly) {
@@ -257,8 +250,8 @@ export function WhatsAppButton({ topicKey = 'whatsapp.topicConsult', refCode, la
   );
 }
 
-export function WhatsAppFab({ topicKey = 'whatsapp.topicConsult', refCode }: { topicKey?: string; refCode?: string }) {
-  return <WhatsAppButton topicKey={topicKey} refCode={refCode} iconOnly />;
+export function WhatsAppFab({ refCode }: { refCode?: string }) {
+  return <WhatsAppButton refCode={refCode} iconOnly />;
 }
 
 /* ── Les 11 étapes ── */

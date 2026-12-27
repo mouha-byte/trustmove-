@@ -377,6 +377,10 @@ home: {
     feeHonoraires: 'الأتعاب', feeDossier: 'مصاريف الملف', demoOfferNotes: 'عرض تجريبي.',
   },
   whatsapp: {
+    hello: 'مرحباً TrustMove، أنا {{name}}، {{role}}. لدي سؤال.',
+    helloGuest: 'مرحباً TrustMove، لدي سؤال.',
+    roleClient: 'حريف',
+    rolePro: 'مُخلِّص',
     consult: 'استشارة مجانية', file: 'الملف {{ref}}',
     languageLabel: 'اللغة', referenceLabel: 'المرجع', subjectLabel: 'الموضوع',
     languageFr: 'Français', languageAr: 'العربية', languageEn: 'English',

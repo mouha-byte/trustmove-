@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS = {
   /** Cahier §7.1.3 : validité d'une offre = 24 h, fixée par le système. */
   offerValidityHours: 24,
   /** Cahier §7.1.7 : numéro WhatsApp officiel, modifiable par l'admin sans toucher au code. */
-  whatsappNumber: '21698765432',
+  whatsappNumber: '21621315213',
   whatsappOpenHour: 9,
   whatsappCloseHour: 18,
 };

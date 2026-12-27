@@ -89,7 +89,7 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
   };
 
   return (
-    <Screen floatingAction={<WhatsAppFab topicKey="whatsapp.topicRequestHelp" />}>
+    <Screen floatingAction={<WhatsAppFab />}>
       <Header title={t('newRequest.title')} subtitle={t('newRequest.subtitle')} onBack={() => navigation.goBack()} />
       <View style={{ gap: 14 }}>
         <View style={{ gap: 6 }}>

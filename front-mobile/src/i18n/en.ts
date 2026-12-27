@@ -377,6 +377,10 @@ const en: Dict = {
     feeHonoraires: 'Broker fees', feeDossier: 'File fees', demoOfferNotes: 'Demonstration offer.',
   },
   whatsapp: {
+    hello: 'Hello TrustMove, I am {{name}}, {{role}}. I have a question.',
+    helloGuest: 'Hello TrustMove, I have a question.',
+    roleClient: 'client',
+    rolePro: 'forwarder',
     consult: 'Free consultation', file: 'File {{ref}}',
     languageLabel: 'Language', referenceLabel: 'Ref', subjectLabel: 'Subject',
     languageFr: 'Français', languageAr: 'العربية', languageEn: 'English',

@@ -1,4 +1,4 @@
-// Définit un nouveau mot de passe pour un compte ADMIN / SUPER_ADMIN.
+// Définit un nouveau mot de passe pour un compte administrateur.
 //
 // Usage (depuis le dossier backend) :
 //   node scripts/set-admin-password.mjs            -> modifie le mot de passe
@@ -21,7 +21,7 @@ import { createInterface } from 'node:readline';
 import { argon2id, argon2Verify } from 'hash-wasm';
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
+const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN', 'RESPONSABLE_OPERATIONS']);
 
 // ── .env ────────────────────────────────────────────────────────────────
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,7 +105,7 @@ const email = at > 0 ? process.argv[at + 1] : null;
 const user = await findUser(email);
 if (!user) { console.error(`Aucun compte ${email ?? 'SUPER_ADMIN'}.`); process.exit(1); }
 if (!ADMIN_ROLES.has(user.role)) {
-  console.error(`Le compte ${user.email} a le rôle ${user.role} : ce script ne modifie que les comptes ADMIN / SUPER_ADMIN.`);
+  console.error(`Le compte ${user.email} a le rôle ${user.role} : ce script ne modifie que les comptes administrateurs.`);
   process.exit(1);
 }
 console.log(`Compte trouvé : ${user.email} (rôle ${user.role}, statut ${user.status})\n`);

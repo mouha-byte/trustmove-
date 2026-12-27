@@ -626,6 +626,10 @@ const fr = {
     demoOfferNotes: 'Offre de démonstration.',
   },
   whatsapp: {
+    hello: 'Bonjour TrustMove, je suis {{name}}, {{role}}. J\'ai une question.',
+    helloGuest: 'Bonjour TrustMove, j\'ai une question.',
+    roleClient: 'client',
+    rolePro: 'transitaire',
     consult: 'Consultation gratuite',
     file: 'Dossier {{ref}}',
     languageLabel: 'Langue',
