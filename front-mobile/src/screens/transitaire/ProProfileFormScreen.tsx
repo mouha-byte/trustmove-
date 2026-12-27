@@ -85,7 +85,7 @@ export function ProProfileFormScreen({ navigation }: NativeStackScreenProps<Root
             )}
           </Card>
         )}
-        <Input label={t('pro.company')} value={company} onChangeText={setCompany} error={err.company} />
+        <Input label={t('pro.company')} value={company} onChangeText={setCompany} error={err.company} placeholder={t('pro.companyExample')} hint={t('pro.companyHint')} />
         <View style={{ gap: 8 }}>
           <Txt w="semibold" size={13} color={colors.textSec}>{t('pro.operations')}</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

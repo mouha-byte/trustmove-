@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import * as SecureStore from 'expo-secure-store';
 import { Pressable, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
-import { Screen, Header, Button, Input, Card } from '../../components/ui';
+import { Screen, Header, Button, Input, Card, Chip } from '../../components/ui';
 import { Txt } from '../../components/Txt';
 import { useLang } from '../../hooks/useLang';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -22,6 +23,16 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<RootStackPara
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState<{ id?: string; pw?: string }>({});
 
+  const [remember, setRemember] = useState(false);
+
+  useEffect(() => {
+    SecureStore.getItemAsync('login').then((v) => {
+      if (!v) return;
+      const saved = JSON.parse(v) as { id: string; pw: string };
+      setId(saved.id); setPw(saved.pw); setRemember(true);
+    }).catch(() => undefined);
+  }, []);
+
   const submit = async (i = id, p = pw) => {
     const e: typeof err = {};
     if (!i.trim()) e.id = t('errors.required');
@@ -31,6 +42,10 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<RootStackPara
     setLoading(true);
     try {
       await login(i, p);
+      // Saved only after a successful sign-in; unticking erases it.
+      await (remember
+        ? SecureStore.setItemAsync('login', JSON.stringify({ id: i, pw: p }))
+        : SecureStore.deleteItemAsync('login')).catch(() => undefined);
     } catch (x) {
       toast.show(t(`errors.${x instanceof ApiError ? x.code : 'generic'}`), undefined, 'error');
     } finally {
@@ -54,6 +69,7 @@ export function LoginScreen({ navigation }: NativeStackScreenProps<RootStackPara
           keyboardType="email-address" error={err.id}
         />
         <Input label={t('auth.password')} value={pw} onChangeText={setPw} secureTextEntry error={err.pw} />
+        <Chip label={`${remember ? '✓ ' : ''}${t('auth.remember')}`} active={remember} onPress={() => setRemember((v) => !v)} />
         <Button label={t('auth.loginBtn')} onPress={() => submit()} loading={loading} />
         <Pressable onPress={() => navigation.navigate('ForgotPassword')} style={{ alignItems: 'center', padding: 8 }}>
           <Txt size={13} color={colors.textSec}>

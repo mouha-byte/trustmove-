@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from 'react';
+import { getDocumentDownloadUrl } from '../../api/realApi';
+import { openLink } from '../../utils/whatsapp';
 import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Send, Hourglass } from 'lucide-react-native';
@@ -41,6 +43,16 @@ export function ProRequestDetailScreen({ route, navigation }: NativeStackScreenP
       .catch(() => undefined);
     return () => { active = false; };
   }, [requestId]);
+
+  const openDocument = async (id: string) => {
+    try {
+      const url = await getDocumentDownloadUrl(id);
+      if (!url) throw new Error('empty url');
+      await openLink(url);
+    } catch {
+      toast.show(t('errors.generic'), undefined, 'error');
+    }
+  };
 
   // Show loading state only while there is nothing to display yet: a
   // background refresh (after choosing an offer, pull-to-refresh, ...) must
@@ -141,6 +153,9 @@ export function ProRequestDetailScreen({ route, navigation }: NativeStackScreenP
         {!!r.supplierName && <Row label={t('requests.supplierName')} value={r.supplierName} />}
         {!!r.invoiceDate && <Row label={t('requests.invoiceDate')} value={r.invoiceDate} />}
         <Row label={t('requests.document')} value={(detailDoc ?? r.doc) ? (detailDoc ?? r.doc)!.name : t('requests.noDocument')} />
+        {!!(detailDoc ?? r.doc)?.id && (
+          <Button small variant="secondary" label={t('doc.open')} onPress={() => openDocument((detailDoc ?? r.doc)!.id!)} />
+        )}
       </Card>
 
       {/* Cahier §7.1.4 : coordonnées du client masquées tant que l'offre n'est pas choisie. */}

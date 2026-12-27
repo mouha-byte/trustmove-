@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View, Pressable } from 'react-native';
+import { Alert, Image, View, Pressable } from 'react-native';
 import { LogOut, Pencil, RotateCcw, User as UserIcon, MessageCircle, KeyRound } from 'lucide-react-native';
 import { Screen, Header, Card, Row, Button, Section, Badge } from '../../components/ui';
 import { Txt } from '../../components/Txt';
@@ -11,6 +11,7 @@ import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { FEATURES } from '../../config/features';
 import { useNavigation } from '@react-navigation/native';
+import Constants from 'expo-constants';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { Logo } from '../../components/Logo';
@@ -48,7 +49,12 @@ export function ProfileScreen() {
   const { user, logout, devReset, devApprove } = useApp();
   const toast = useToast();
   const nav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const [showAccount, setShowAccount] = useState(false);
   if (!user) return null;
+  const confirmLogout = () => Alert.alert(t('profile.logout'), t('profile.logoutConfirm'), [
+    { text: t('common.cancel'), style: 'cancel' },
+    { text: t('profile.logout'), style: 'destructive', onPress: () => { void logout(); } },
+  ]);
   const isPro = user.role !== 'client';
   const isClient = !isPro;
   // Display name: providers keep their business identity (user.name = company);
@@ -114,7 +120,7 @@ export function ProfileScreen() {
             icon={<KeyRound size={18} color={colors.blue} />}
             onPress={() => nav.navigate('ChangePassword')}
           />
-          <Button variant="danger" label={t('profile.logout')} icon={<LogOut size={18} color={colors.danger} />} onPress={logout} />
+          <Button variant="danger" label={t('profile.logout')} icon={<LogOut size={18} color={colors.danger} />} onPress={confirmLogout} />
         </Card>
       </Section>
       <View style={{ marginTop: 18 }}>
@@ -145,10 +151,11 @@ export function ProfileScreen() {
           />
         </View>
       )}
-      <View style={{ marginTop: 18 }}>
-        <DeleteAccount />
+      <View style={{ marginTop: 18, gap: 10 }}>
+        <Button small variant="ghost" label={`${showAccount ? '−' : '+'} ${t('profile.accountSettings')}`} onPress={() => setShowAccount((v) => !v)} />
+        {showAccount && <DeleteAccount />}
       </View>
-      <Txt size={11.5} color={colors.textMuted} align="center" style={{ marginTop: 16 }}>{t('profile.version', { version: '1.0.0' })}</Txt>
+      <Txt size={11.5} color={colors.textMuted} align="center" style={{ marginTop: 16 }}>{t('profile.version', { version: Constants.expoConfig?.version ?? '1.4' })}</Txt>
     </Screen>
   );
 }

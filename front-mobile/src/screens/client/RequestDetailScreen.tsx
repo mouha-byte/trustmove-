@@ -11,13 +11,13 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { ApiError } from '../../api';
-import { nextStepFor, offerState, requestState, formatDate, formatMoney } from '../../utils/derive';
+import { nextStepFor, offerState, requestState, formatDate, computeFee, formatMoney } from '../../utils/derive';
 import { FEATURES } from '../../config/features';
 
 export function RequestDetailScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'RequestDetail'>) {
   const { t, lang } = useLang();
   const { colors } = useTheme();
-  const { requests, offers, chooseOffer, devGenerateOffers, dataLoading, dataError, refreshData } = useApp();
+  const { requests, offers, chooseOffer, devGenerateOffers, dataLoading, dataError, refreshData, settings } = useApp();
 
   // Les offres arrivent du serveur pendant que le client attend : on recharge à
   // l'ouverture de la demande puis toutes les 30 s.
@@ -173,6 +173,8 @@ export function RequestDetailScreen({ route, navigation }: NativeStackScreenProp
           <>
             <Txt size={13.5} color={colors.textSec}>{t('offer.chooseText')}</Txt>
             <Row label={pickOffer.proName} value={`${formatMoney(pickOffer.price, lang)} ${t('app.currency')}`} />
+            <Row label={t('offer.trustMoveFee')} value={`${formatMoney(computeFee(settings.fee, pickOffer.price), lang)} ${t('app.currency')}`} />
+            <Button small variant="ghost" label={t('offer.faq')} onPress={() => { setPick(null); navigation.navigate('Support'); }} />
             <Button label={t('common.confirm')} onPress={confirm} loading={busy} />
             <Button label={t('common.cancel')} variant="ghost" onPress={() => setPick(null)} />
           </>

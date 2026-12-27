@@ -1,14 +1,13 @@
 import React, { useEffect, useRef } from 'react';
+import { Onboarding } from '../../components/Onboarding';
 import { Animated, Easing, Pressable, View } from 'react-native';
 import type { BottomTabNavigationProp, BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   ArrowRight,
-  Bell,
   ChevronRight,
   FileCheck2,
   Globe2,
-  MapPin,
   MessageCircle,
   Package,
 } from 'lucide-react-native';
@@ -42,11 +41,11 @@ function rise(value: Animated.Value) {
 export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHome'>) {
   const { t } = useLang();
   const { colors } = useTheme();
-  const { user, notifications } = useApp();
+  const { user } = useApp();
   const tabNav = useNavigation<BottomTabNavigationProp<TabParamList>>();
   const rootNav = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  const entrance = useRef(Array.from({ length: 7 }, () => new Animated.Value(0))).current;
+  const entrance = useRef(Array.from({ length: 5 }, () => new Animated.Value(0))).current;
   const floatValues = useRef(Array.from({ length: 5 }, () => new Animated.Value(0))).current;
   const shineValue = useRef(new Animated.Value(0)).current;
 
@@ -100,17 +99,6 @@ export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHo
     { n: 1, h: t('home.how1'), s: t('home.how1t') },
     { n: 2, h: t('home.how2'), s: t('home.how2t') },
     { n: 3, h: t('home.how3'), s: t('home.how3t') },
-  ];
-
-  const services = [
-    {
-      key: 'transit', Icon: FileCheck2, title: t('home.serviceTransit'), desc: t('home.serviceTransitDesc'),
-      gradient: ['#3F8FD2', '#012C4E'] as [string, string], onPress: () => rootNav.navigate('NewRequest'),
-    },
-    {
-      key: 'tracking', Icon: MapPin, title: t('home.serviceTracking'), desc: t('home.serviceTrackingDesc'),
-      gradient: ['#C9423A', '#8E1612'] as [string, string], onPress: () => tabNav.navigate('ClientRequests'),
-    },
   ];
 
   const initials = user?.name
@@ -230,7 +218,7 @@ export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHo
               <Txt w="bold" size={12.5} color={colors.text} align="center" numberOfLines={2} style={{ minHeight: 32 }}>
                 {step.h}
               </Txt>
-              <Txt size={10.5} color={colors.textSec} align="center" style={{ lineHeight: 14 }}>
+              <Txt size={12.5} color={colors.text} align="center" style={{ lineHeight: 17 }}>
                 {step.s}
               </Txt>
             </View>
@@ -239,35 +227,6 @@ export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHo
       </Animated.View>
 
       <Animated.View style={[styles.section, rise(entrance[4])]}>
-        <View style={styles.sectionTitleRow}>
-          <View style={[styles.titleAccent, { backgroundColor: colors.blue }]} />
-          <Txt w="extra" size={17} color={colors.text}>{t('home.servicesTitle')}</Txt>
-        </View>
-        <View style={styles.servicesGrid}>
-          {services.map(({ key, Icon, title, desc, gradient, onPress }, index) => (
-            <Pressable
-              key={key}
-              accessibilityRole="button"
-              onPress={onPress}
-              style={({ pressed }) => [
-                styles.serviceCard,
-                { backgroundColor: colors.surfaceElevated, borderColor: colors.border },
-                pressed && { transform: [{ scale: 0.97 }] },
-              ]}
-            >
-              <Animated.View style={floatStyle(index + 1, 5)}>
-                <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.serviceIcon}>
-                  <Icon size={22} color="#FFFFFF" />
-                </LinearGradient>
-              </Animated.View>
-              <Txt w="extra" size={13} color={colors.text} style={{ marginBottom: 3 }}>{title}</Txt>
-              <Txt size={11} color={colors.textSec} style={{ lineHeight: 15 }}>{desc}</Txt>
-            </Pressable>
-          ))}
-        </View>
-      </Animated.View>
-
-      <Animated.View style={[styles.section, rise(entrance[5])]}>
         <Pressable
           accessibilityRole="button"
           onPress={() => tabNav.navigate('Support')}
@@ -283,25 +242,7 @@ export function ClientHomeScreen(_: BottomTabScreenProps<TabParamList, 'ClientHo
           <ChevronRight size={20} color="#128C7E" />
         </Pressable>
       </Animated.View>
-
-      <Animated.View style={[styles.section, { marginTop: 2 }, rise(entrance[6])]}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => rootNav.navigate('Notifications')}
-          style={({ pressed }) => [styles.notificationCard, { backgroundColor: colors.surface, borderColor: colors.border }, pressed && { opacity: 0.85 }]}
-        >
-          <View style={[styles.notificationIcon, { backgroundColor: colors.blueSoft }]}>
-            <Bell size={18} color={colors.blue} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Txt w="bold" size={13} color={colors.text}>{t('home.notifications')}</Txt>
-            <Txt size={11.5} color={colors.textSec} style={{ marginTop: 2 }}>
-              {notifications[0] ? t(notifications[0].titleKey, notifications[0].params ?? {}) : t('home.noNotifications')}
-            </Txt>
-          </View>
-          <ChevronRight size={18} color={colors.textMuted} />
-        </Pressable>
-      </Animated.View>
+      <Onboarding />
     </Screen>
   );
 }
@@ -363,11 +304,6 @@ const styles = {
   howRow: { flexDirection: 'row' as const, gap: 8 },
   howCard: { flex: 1, minHeight: 140, borderRadius: 20, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 12, alignItems: 'center' as const, gap: 6, elevation: 2, shadowColor: '#012C4E', shadowOpacity: 0.06, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
   stepNumber: { width: 30, height: 30, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const, marginBottom: 1, elevation: 3 },
-  servicesGrid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10, justifyContent: 'space-between' as const },
-  serviceCard: { width: '47%' as const, minHeight: 138, borderRadius: 22, borderWidth: 1, padding: 13, elevation: 3, shadowColor: '#012C4E', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  serviceIcon: { width: 46, height: 46, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const, marginBottom: 10, elevation: 4 },
   whatsappCard: { minHeight: 76, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 14, borderRadius: 22, borderWidth: 1.5, elevation: 3, shadowColor: '#012C4E', shadowOpacity: 0.06, shadowRadius: 9, shadowOffset: { width: 0, height: 4 } },
   whatsappIcon: { width: 42, height: 42, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const, elevation: 4 },
-  notificationCard: { minHeight: 66, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 11, padding: 13, borderRadius: 18, borderWidth: 1, elevation: 2 },
-  notificationIcon: { width: 38, height: 38, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const },
 };

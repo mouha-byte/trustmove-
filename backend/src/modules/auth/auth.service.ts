@@ -68,6 +68,7 @@ export interface SafeUser {
   emailVerifiedAt: Date | null;
   phoneVerifiedAt: Date | null;
 }
+import { isFakeEmail } from '../../common/fake-email.js';
 
 @Injectable()
 export class AuthService {
@@ -104,6 +105,13 @@ export class AuthService {
       timeCost: this.config.get<number>('auth.argon2TimeCost', 3),
       parallelism: this.config.get<number>('auth.argon2Parallelism', 4),
     };
+  }
+
+  /** Real sign-ups only in production; local tests keep their example.com accounts. */
+  private rejectFakeEmail(email: string): void {
+    if (process.env.NODE_ENV === 'production' && isFakeEmail(email)) {
+      throw new BadRequestException('Adresse e-mail non valide');
+    }
   }
 
   private normalizeEmail(email: string): string {
@@ -749,6 +757,7 @@ export class AuthService {
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
     this.validatePassword(dto.password);
+    this.rejectFakeEmail(email);
     const lang = dto.preferredLanguage ?? 'fr';
     const role = dto.role ?? USER_ROLES.CLIENT;
     if (!PUBLIC_ROLES.includes(role)) {
@@ -799,6 +808,7 @@ export class AuthService {
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
     this.validatePassword(dto.password);
+    this.rejectFakeEmail(email);
     const lang = dto.preferredLanguage ?? 'fr';
     const fullName = `${dto.firstName} ${dto.lastName}`.trim();
     const clientTypeCode = dto.companyName ? 'COMPANY' : 'INDIVIDUAL';
@@ -837,6 +847,7 @@ export class AuthService {
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
     this.validatePassword(dto.password);
+    this.rejectFakeEmail(email);
     const fullName = `${dto.firstName} ${dto.lastName}`.trim();
     const extraInfo =
       [

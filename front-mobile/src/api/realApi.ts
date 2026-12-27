@@ -294,6 +294,7 @@ function mapOffer(o: any): Offer {
     requestId: o.request_id,
     proId: o.providerUserId ?? o.provider_user_id ?? o.provider_profile_id,
     proName: o.providerName ?? o.contact_name ?? '',
+    proVerified: !!o.providerVerified,
     proPhone: o.contact_phone ?? '',
     proEmail: o.contact_email ?? '',
     price: o.total_price ?? 0,

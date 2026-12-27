@@ -11,8 +11,8 @@ import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { ApiError } from '../../api';
 import { isEmail } from '../../utils/validate';
-import { isValidTunisiaPhone, normalizeTunisiaPhone } from '../../utils/phone';
-import { radius } from '../../theme/tokens';
+import { DIAL_CODES, normalizePhone } from '../../utils/phone';
+import { Select } from '../../components/Select';
 import type { Role } from '../../types';
 import { Logo } from '../../components/Logo';
 
@@ -31,6 +31,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('216');
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [loading, setLoading] = useState(false);
@@ -49,7 +50,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
     const e: Partial<Record<Field, string>> = {};
     if (!firstName.trim()) e.firstName = t('errors.required');
     if (!lastName.trim()) e.lastName = t('errors.required');
-    if (!isValidTunisiaPhone(phone)) e.phone = t('errors.invalidPhone');
+    if (!normalizePhone(code, phone)) e.phone = t('errors.invalidPhone');
     if (!isEmail(email)) e.email = t('errors.invalidEmail');
     if (pw.length < 8) e.pw = t('errors.shortPassword');
     else if (!/[A-Za-z]/.test(pw)) e.pw = t('errors.passwordLetter');
@@ -66,7 +67,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
         role,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phone: normalizeTunisiaPhone(phone) ?? phone,
+        phone: normalizePhone(code, phone) ?? phone,
         email: email.trim(),
         password: pw,
         preferredLanguage: lang,
@@ -84,16 +85,6 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
     { id: 'client', title: t('auth.roleClient'), sub: t('auth.roleClientSub'), Icon: User },
     { id: 'transitaire', title: t('auth.roleTransitaire'), sub: t('auth.roleTransitaireSub'), Icon: Briefcase },
   ];
-
-  const phonePrefix = (
-    <View style={{
-      height: 50, justifyContent: 'center', paddingHorizontal: 12,
-      backgroundColor: colors.fieldBg, borderColor: colors.fieldBorder, borderWidth: 1.2,
-      borderRadius: radius.input,
-    }}>
-      <Txt w="bold" size={14} color={colors.textSec}>+216</Txt>
-    </View>
-  );
 
   return (
     <Screen>
@@ -138,12 +129,13 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
             />
           </View>
         </View>
+        <Select label={t('auth.dialCode')} value={code} onChange={setCode} options={DIAL_CODES} />
         <Input
           ref={phoneRef}
           label={t('auth.phone')} value={phone}
           onChangeText={(v) => { setPhone(v); clearError('phone'); }}
-          placeholder={t('auth.phonePlaceholder')} keyboardType="phone-pad"
-          prefix={phonePrefix} style={ltrField}
+          placeholder={code === '216' ? t('auth.phonePlaceholder') : ''} keyboardType="phone-pad"
+          hint={code === '216' ? t('auth.phoneHint') : undefined} style={ltrField}
           accessibilityLabel={t('auth.phone')}
           returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()}
           error={err.phone}

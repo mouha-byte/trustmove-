@@ -129,6 +129,7 @@ export function DocField({
           </Pressable>
         )}
       </View>
+      <Txt size={11.5} color={colors.textSec}>{t('doc.rules')}</Txt>
     </View>
   );
 }

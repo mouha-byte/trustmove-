@@ -2,7 +2,7 @@ import React, { forwardRef, memo, useState } from 'react';
 import {
   ActivityIndicator, Modal, Pressable, StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle,
 } from 'react-native';
-import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
+import { KeyboardAvoidingView, KeyboardAwareScrollView, KeyboardStickyView, useKeyboardState } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, ArrowRight, Eye, EyeOff, X } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,6 +35,7 @@ const Screen = memo(function Screen({ children, scroll = true, tabBar = false, p
   const { dir } = useLang();
   const insets = useSafeAreaInsets();
   const bottom = useScreenBottomPadding(tabBar, floatingAction ? 72 : 0);
+  const typing = useKeyboardState((s) => s.isVisible);
   // Android is edge-to-edge (RN 0.88 / Expo 58): the window is no longer
   // resized when the keyboard opens, so `softwareKeyboardLayoutMode: "resize"`
   // has no effect. KeyboardAwareScrollView (react-native-keyboard-controller)
@@ -59,7 +60,7 @@ const Screen = memo(function Screen({ children, scroll = true, tabBar = false, p
     <View style={{ flex: 1, backgroundColor: colors.bg, direction: dir, paddingTop: insets.top }}>
       {body}
       {!!footer && <KeyboardStickyView enabled={keyboard}>{footer}</KeyboardStickyView>}
-      {!!floatingAction && (
+      {!!floatingAction && !typing && (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 18, right: 18, bottom: tabBar ? TAB_BAR_SPACE + 12 : insets.bottom + 12, alignItems: 'flex-end', zIndex: 20 }}>
           {floatingAction}
         </View>
@@ -304,7 +305,7 @@ const Badge = memo(function Badge({ label, tone = 'blue', icon }: { label: strin
   return (
     <View style={[styles.badge, { backgroundColor: map[tone].bg }]}>
       {icon}
-      <Txt w="bold" size={11.5} color={map[tone].fg}>{label}</Txt>
+      <Txt w="bold" size={11.5} color={map[tone].fg} style={{ flexShrink: 1 }}>{label}</Txt>
     </View>
   );
 });
@@ -409,7 +410,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, minHeight: 38,
     borderRadius: 999, borderWidth: 1,
   },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start' },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: 'flex-start', flexShrink: 1 },
   emptyIcon: { width: 68, height: 68, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 18, paddingBottom: 10 },
 });

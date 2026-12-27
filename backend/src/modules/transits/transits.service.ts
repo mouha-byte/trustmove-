@@ -426,8 +426,14 @@ export class TransitsService {
     // the contact-unlock rule. When the caller already started the profile
     // lookup (findAll provider path), the shared promise is reused instead
     // of issuing a duplicate query.
-    const [filesResult, commission, locations, providerProfileRow] =
+    const [requestDocs, filesResult, commission, locations, providerProfileRow] =
       await Promise.all([
+        // The app reads the attached document from the list, not only the detail.
+        this.supabase.findMany<any>('request_documents', {
+          filter: { request_id: { in: requestIds } },
+          orderBy: [{ column: 'created_at', ascending: false }],
+          pageSize: 1000,
+        }),
         this.supabase.findMany<any>('execution_files', {
           filter: { request_id: { in: requestIds } },
           pageSize: 500,
@@ -547,6 +553,11 @@ export class TransitsService {
     // Contact unlock: the provider whose offer was selected may see client PII.
     const providerProfileId = (providerProfileRow as any)?.id ?? null;
 
+    const docsByRequest = new Map<string, any[]>();
+    for (const d of requestDocs.data ?? []) {
+      docsByRequest.set(d.request_id, [...(docsByRequest.get(d.request_id) ?? []), d]);
+    }
+
     return Promise.all(
       requests.map(async (r: any) => {
         const file = fileByRequest.get(r.id) ?? null;
@@ -589,6 +600,7 @@ export class TransitsService {
           : null;
         return {
           ...r,
+          documents: docsByRequest.get(r.id) ?? [],
           origin_location_code:
             r.origin_location_id != null
               ? (codeByLocationId.get(Number(r.origin_location_id)) ?? null)

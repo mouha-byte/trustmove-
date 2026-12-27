@@ -139,6 +139,7 @@ export interface Offer {
   requestId: string;
   proId: string;
   proName: string;
+  proVerified?: boolean;
   proPhone: string;
   proEmail: string;
   price: number;

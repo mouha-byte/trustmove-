@@ -392,6 +392,7 @@ export class OffersService {
       return {
         ...details,
         providerName,
+        providerVerified: profile?.verification_status === 'APPROVED',
         providerUserId: profile?.user_id ?? null,
       };
     });

@@ -35,3 +35,19 @@ export function normalizeTunisiaPhone(raw: string): string | null {
 export function isValidTunisiaPhone(raw: string): boolean {
   return normalizeTunisiaPhone(raw) !== null;
 }
+
+/** Indicatifs proposés à l'inscription (drapeau + code). */
+export const DIAL_CODES = [
+  ['216', '🇹🇳'], ['213', '🇩🇿'], ['218', '🇱🇾'], ['212', '🇲🇦'], ['33', '🇫🇷'], ['39', '🇮🇹'], ['49', '🇩🇪'],
+  ['32', '🇧🇪'], ['41', '🇨🇭'], ['34', '🇪🇸'], ['44', '🇬🇧'], ['1', '🇺🇸'], ['86', '🇨🇳'], ['90', '🇹🇷'],
+  ['971', '🇦🇪'], ['974', '🇶🇦'], ['966', '🇸🇦'],
+].map(([id, flag]) => ({ id, label: `${flag} +${id}` }));
+
+/** Chiffres avec indicatif, sans « + » ; null si le numéro n'est pas valide. */
+export function normalizePhone(code: string, raw: string): string | null {
+  if (code === TN_COUNTRY_CODE) return normalizeTunisiaPhone(raw);
+  if (!/^[\d\s\-().]+$/.test(raw)) return null;
+  const national = raw.replace(/\D/g, '').replace(/^0+/, '');
+  const full = code + national;
+  return national.length >= 6 && full.length <= 15 ? full : null;
+}

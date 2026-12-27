@@ -125,6 +125,7 @@ export function OfferCard({ o, state, best, fastest, onChoose }: {
         <View style={{ flex: 1 }}>
           <Txt w="extra" size={15}>{o.proName}</Txt>
           <View style={{ flexDirection: 'row', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+            {o.proVerified && <Badge tone="ok" label={t('offer.verified')} />}
             {best && effectiveState === 'pending' && <Badge tone="ok" label={t('offer.bestPrice')} />}
             {fastest && effectiveState === 'pending' && <Badge tone="blue" label={t('offer.fastest')} />}
             {effectiveState !== 'pending' && <OfferStateBadge state={effectiveState} />}
@@ -213,19 +214,13 @@ export function ContactCard({ title, name, phone, email }: { title: string; name
 }
 
 /* ── Bouton WhatsApp (consultation gratuite) ── */
-export function WhatsAppButton({ topicKey = 'whatsapp.topicConsult', refCode, label, small }: {
-  topicKey?: string; refCode?: string; label?: string; small?: boolean;
+export function WhatsAppButton({ topicKey = 'whatsapp.topicConsult', refCode, label, small, iconOnly }: {
+  topicKey?: string; refCode?: string; label?: string; small?: boolean; iconOnly?: boolean;
 }) {
   const { settings } = useApp();
   const { t, lang } = useLang();
   const toast = useToast();
-  return (
-    <Button
-      variant="whatsapp"
-      small={small}
-      icon={<MessageCircle size={18} color="#FFFFFF" />}
-      label={label ?? t('whatsapp.consult')}
-      onPress={async () => {
+  const open = async () => {
         const hour = new Date().getHours();
         if (hour < settings.whatsappOpenHour || hour >= settings.whatsappCloseHour) {
           toast.show(t('whatsapp.closedHours', { open: settings.whatsappOpenHour, close: settings.whatsappCloseHour }), undefined, 'info');
@@ -240,13 +235,30 @@ export function WhatsAppButton({ topicKey = 'whatsapp.topicConsult', refCode, la
         });
         const ok = await openWhatsApp(settings.whatsappNumber, message);
         if (!ok) toast.show(t('toast.whatsappError'), undefined, 'error');
-      }}
+  };
+  if (iconOnly) {
+    return (
+      <Pressable
+        onPress={open} accessibilityRole="button" accessibilityLabel={label ?? t('whatsapp.consult')}
+        style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: '#25D366', alignItems: 'center', justifyContent: 'center', elevation: 4 }}
+      >
+        <MessageCircle size={24} color="#FFFFFF" />
+      </Pressable>
+    );
+  }
+  return (
+    <Button
+      variant="whatsapp"
+      small={small}
+      icon={<MessageCircle size={18} color="#FFFFFF" />}
+      label={label ?? t('whatsapp.consult')}
+      onPress={open}
     />
   );
 }
 
 export function WhatsAppFab({ topicKey = 'whatsapp.topicConsult', refCode }: { topicKey?: string; refCode?: string }) {
-  return <WhatsAppButton topicKey={topicKey} refCode={refCode} small />;
+  return <WhatsAppButton topicKey={topicKey} refCode={refCode} iconOnly />;
 }
 
 /* ── Les 11 étapes ── */
@@ -286,6 +298,8 @@ export function StepsList({ r, editable, onEdit, onPay }: {
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Txt w="bold" size={13.5}>{t(`steps.name.${s.id}`)}</Txt>
+              {/* Step 7 is the client's online payment, 8 and 9 are paid by the client; the forwarder handles the rest. */}
+              <Txt size={11.5} color={colors.textSec}>{t('steps.who', { who: t(s.id === FEE_STEP || OFFPLATFORM_STEPS.includes(s.id) ? 'steps.whoClient' : 'steps.whoPro') })}</Txt>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Badge tone={tone} label={t(`steps.${s.status}`)} />
                 {s.id === RESULT_STEP && s.result && (

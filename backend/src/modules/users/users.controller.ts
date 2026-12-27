@@ -32,8 +32,15 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'User profile' })
   @ApiResponse({ status: 401, description: 'Unauthenticated' })
   @ApiResponse({ status: 403, description: 'Account not active' })
-  me(@CurrentUser() user: any) {
-    return this.users.findOne(user.id);
+  async me(@CurrentUser() user: any) {
+    const me: any = await this.users.findOne(user.id);
+    // Nothing was sent for review yet: the app shows « Documents manquants »
+    // instead of saying the documents are being examined.
+    const pro = me?.providerProfile;
+    if (pro?.verification_status === 'PENDING' && !pro.documents?.length) {
+      me.providerProfile = { ...pro, verification_status: 'INCOMPLETE' };
+    }
+    return me;
   }
 
   @Patch('me')

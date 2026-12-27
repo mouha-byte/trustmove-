@@ -55,10 +55,12 @@ export function ClientRequestsScreen(_: BottomTabScreenProps<TabParamList, 'Clie
         ListHeaderComponent={
           <View style={{ gap: 12, marginBottom: 12 }}>
             <Header title={t('requests.title')} subtitle={t('requests.subtitle')} right={<NotifBell />} />
-            <Pressable style={{ flexDirection: 'row', gap: 8 }} onPress={() => nav.navigate('NewRequest')}>
-              <Plus size={20} color={colors.blue} />
-              <Txt w="bold" size={14} color={colors.blue}>{t('requests.create')}</Txt>
-            </Pressable>
+            {list.length > 0 && (
+              <Pressable style={{ flexDirection: 'row', gap: 8 }} onPress={() => nav.navigate('NewRequest')}>
+                <Plus size={20} color={colors.blue} />
+                <Txt w="bold" size={14} color={colors.blue}>{t('requests.create')}</Txt>
+              </Pressable>
+            )}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {filters.map((f) => (
                 <Chip key={f.id} label={f.label} active={filter === f.id} onPress={() => setFilter(f.id)} />

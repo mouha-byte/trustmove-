@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { Screen, Header, Button, Input, Segmented } from '../../components/ui';
 import { Select } from '../../components/Select';
+import { Txt } from '../../components/Txt';
 import { DocField } from '../../components/DocField';
 import { WhatsAppFab } from '../../components/domain';
 import { useLang } from '../../hooks/useLang';
@@ -35,6 +37,9 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
   const [supplierName, setSupplierName] = useState('');
   const [invoiceDate, setInvoiceDate] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showInvoice, setShowInvoice] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const req = (k: string) => `${t(k)} *`;
   const [err, setErr] = useState<Record<string, string>>({});
 
   // Load the locations list while the user fills the form, so submitting
@@ -54,9 +59,6 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
     const v = toNumber(value);
     if (!(q > 0)) e.qty = t('newRequest.errQuantity');
     if (!(v > 0)) e.value = t('newRequest.errValue');
-    if (!doc && !invoiceNumber.trim()) e.invoiceNumber = t('newRequest.errInvoiceDetails');
-    if (!doc && !supplierName.trim()) e.supplierName = t('newRequest.errInvoiceDetails');
-    if (!doc && !invoiceDate.trim()) e.invoiceDate = t('newRequest.errInvoiceDetails');
     setErr(e);
     if (Object.keys(e).length) return;
     setLoading(true);
@@ -96,22 +98,23 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
             options={[{ id: 'china', label: t('newRequest.china') }, { id: 'tunisia', label: t('newRequest.tunisia') }]}
             onChange={changeOrigin}
           />
+          <Txt size={12.5}>{t(origin === 'china' ? 'newRequest.routeImport' : 'newRequest.routeExport')}</Txt>
         </View>
         <Select
-          label={t('newRequest.originPlace')} value={from} onChange={setFrom} error={err.from}
+          label={req('newRequest.originPlace')} value={from} onChange={setFrom} error={err.from}
           options={ORIGIN_PLACES[origin].map((p) => ({ id: p.id, label: t(`places.${p.id}`) }))}
         />
         <Select
-          label={t('newRequest.destination')} value={to} onChange={setTo} error={err.to}
+          label={req('newRequest.destination')} value={to} onChange={setTo} error={err.to}
           options={DESTINATION_PLACES[origin].map((p) => ({ id: p.id, label: t(`places.${p.id}`) }))}
         />
         <Input
-          label={t('newRequest.description')} value={desc} onChangeText={setDesc} multiline
+          label={req('newRequest.description')} value={desc} onChangeText={setDesc} multiline
           placeholder={t('newRequest.descriptionPlaceholder')} error={err.desc}
         />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
-            <Input label={t('newRequest.quantity')} value={qty} onChangeText={setQty} keyboardType="decimal-pad" error={err.qty} />
+            <Input label={req('newRequest.quantity')} value={qty} onChangeText={setQty} keyboardType="decimal-pad" error={err.qty} />
           </View>
           <View style={{ flex: 1 }}>
             <Select label={t('newRequest.unit')} value={unit} onChange={(u) => setUnit(u as Unit)} options={UNITS.map((u) => ({ id: u, label: t(`units.${u}`) }))} />
@@ -119,16 +122,40 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1.4 }}>
-            <Input label={t('newRequest.value')} value={value} onChangeText={setValue} keyboardType="decimal-pad" error={err.value} />
+            <Input label={req('newRequest.value')} value={value} onChangeText={setValue} keyboardType="decimal-pad" error={err.value} />
           </View>
           <View style={{ flex: 1 }}>
             <Select label={t('newRequest.currency')} value={currency} onChange={(c) => setCurrency(c as Currency)} options={CURRENCIES.map((c) => ({ id: c, label: c }))} />
           </View>
         </View>
         <DocField label={t('newRequest.docLabel')} value={doc} onChange={setDoc} deferUpload />
-        <Input label={t('newRequest.invoiceNumber')} value={invoiceNumber} onChangeText={setInvoiceNumber} error={err.invoiceNumber} />
-        <Input label={t('newRequest.supplierName')} value={supplierName} onChangeText={setSupplierName} error={err.supplierName} />
-        <Input label={t('newRequest.invoiceDate')} value={invoiceDate} onChangeText={setInvoiceDate} error={err.invoiceDate} />
+        <Button
+          small variant="ghost"
+          label={`${showInvoice ? '−' : '+'} ${t('newRequest.invoiceDetails')}`}
+          onPress={() => setShowInvoice((v) => !v)}
+        />
+        {showInvoice && (
+          <>
+            <Input label={t('newRequest.invoiceNumber')} value={invoiceNumber} onChangeText={setInvoiceNumber} />
+            <Input label={t('newRequest.supplierName')} value={supplierName} onChangeText={setSupplierName} />
+            <Pressable onPress={() => setShowCalendar(true)}>
+              <View pointerEvents="none">
+                <Input label={t('newRequest.invoiceDate')} value={invoiceDate} editable={false} placeholder="AAAA-MM-JJ" />
+              </View>
+            </Pressable>
+            {showCalendar && (
+              <DateTimePicker
+                mode="date" maximumDate={new Date()}
+                value={invoiceDate ? new Date(invoiceDate) : new Date()}
+                onChange={(ev, d) => {
+                  setShowCalendar(false);
+                  // Local date: toISOString() would shift it by the timezone.
+                  if (ev.type === 'set' && d) setInvoiceDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+                }}
+              />
+            )}
+          </>
+        )}
         <Button label={t('newRequest.publish')} onPress={submit} loading={loading} />
       </View>
     </Screen>

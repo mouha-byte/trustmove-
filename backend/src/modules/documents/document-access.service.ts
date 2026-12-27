@@ -77,9 +77,26 @@ export class DocumentAccessService {
     return !!profileId && offer.provider_profile_id === profileId;
   }
 
+  async isApprovedProviderOnOpenRequest(
+    request: any,
+    userId: string,
+    userRole?: string,
+  ): Promise<boolean> {
+    if (userRole !== USER_ROLES.TRANSITAIRE || !request || request.deleted_at) {
+      return false;
+    }
+    if (request.selected_offer_id) return false;
+    if (!['new', 'pending_offers', 'has_offers'].includes(request.status)) {
+      return false;
+    }
+    const profile = await this.supabase.findProviderProfileByUserId(userId);
+    return profile?.verification_status === 'APPROVED';
+  }
+
   /**
    * May the user read a request_documents row? Uploader, request owner,
-   * or the selected provider. Admins are handled by callers' early return.
+   * the selected provider, or an approved provider while the request is
+   * still open (the invoice is needed to prepare an offer). Admins are handled by callers' early return.
    */
   async canAccessRequestDocument(
     doc: any,
@@ -89,6 +106,9 @@ export class DocumentAccessService {
   ): Promise<boolean> {
     if (doc.uploaded_by === userId) return true;
     if (request && !request.deleted_at && request.client_id === userId) {
+      return true;
+    }
+    if (await this.isApprovedProviderOnOpenRequest(request, userId, userRole)) {
       return true;
     }
     return this.isSelectedProviderOnRequest(request, userId, userRole);

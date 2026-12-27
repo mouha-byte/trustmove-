@@ -84,11 +84,21 @@ export function SupportScreen({ navigation }: NativeStackScreenProps<RootStackPa
                 <View style={[styles.stepIcon, { backgroundColor: index === 2 ? colors.okSoft : colors.blueSoft }]}>
                   {index === 2 ? <Check size={17} color={colors.ok} /> : <Icon size={17} color={colors.blue} />}
                 </View>
-                <Txt size={13} color={colors.textSec} style={{ flex: 1, lineHeight: 19 }}>{step}</Txt>
+                <Txt size={15} color={colors.text} style={{ flex: 1, lineHeight: 22 }}>{step}</Txt>
               </View>
             );
           })}
         </View>
+      </Card>
+
+      <Card style={{ marginTop: 14, padding: 18, gap: 12 }}>
+        <Txt w="extra" size={16}>{t('support.faqTitle')}</Txt>
+        {[1, 2, 3].map((n) => (
+          <View key={n} style={{ gap: 3 }}>
+            <Txt w="bold" size={14}>{t(`support.q${n}`)}</Txt>
+            <Txt size={13.5} style={{ lineHeight: 20 }}>{t(`support.a${n}`)}</Txt>
+          </View>
+        ))}
       </Card>
     </Screen>
   );

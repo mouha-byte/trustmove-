@@ -21,7 +21,6 @@ import { createInterface } from 'node:readline';
 import { argon2id, argon2Verify } from 'hash-wasm';
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const DEFAULT_EMAIL = 'takwa.superadmin@example.com';
 const ADMIN_ROLES = new Set(['ADMIN', 'SUPER_ADMIN']);
 
 // ── .env ────────────────────────────────────────────────────────────────
@@ -79,8 +78,10 @@ async function askHidden(question) {
 }
 
 // ── Supabase ────────────────────────────────────────────────────────────
+// Sans --email : le super administrateur.
 async function findUser(email) {
-  const q = `${URL_BASE}/rest/v1/users?select=id,email,role,status&email=eq.${encodeURIComponent(email)}`;
+  const filter = email ? `email=eq.${encodeURIComponent(email)}` : 'role=eq.SUPER_ADMIN';
+  const q = `${URL_BASE}/rest/v1/users?select=id,email,role,status&${filter}`;
   const res = await fetch(q, { headers: H });
   if (!res.ok) throw new Error(`Lecture Supabase impossible (${res.status}) : ${await res.text()}`);
   const rows = await res.json();
@@ -100,11 +101,11 @@ async function updatePassword(id, passwordHash) {
 console.log(`\nNouveau mot de passe administrateur TrustMove${DRY_RUN ? '  [TEST : aucune écriture]' : ''}\n`);
 
 const at = process.argv.indexOf('--email');
-const email = at > 0 ? process.argv[at + 1] : DEFAULT_EMAIL;
+const email = at > 0 ? process.argv[at + 1] : null;
 const user = await findUser(email);
-if (!user) { console.error(`Aucun compte avec l'e-mail ${email}.`); process.exit(1); }
+if (!user) { console.error(`Aucun compte ${email ?? 'SUPER_ADMIN'}.`); process.exit(1); }
 if (!ADMIN_ROLES.has(user.role)) {
-  console.error(`Le compte ${email} a le rôle ${user.role} : ce script ne modifie que les comptes ADMIN / SUPER_ADMIN.`);
+  console.error(`Le compte ${user.email} a le rôle ${user.role} : ce script ne modifie que les comptes ADMIN / SUPER_ADMIN.`);
   process.exit(1);
 }
 console.log(`Compte trouvé : ${user.email} (rôle ${user.role}, statut ${user.status})\n`);

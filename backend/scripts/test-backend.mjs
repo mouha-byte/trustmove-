@@ -273,8 +273,15 @@ try {
     Object.entries({ category, ...more }).forEach(([k, v]) => f.set(k, v));
     return f;
   };
+  await check('Transitaire sans document : « Documents manquants »', 'GET', '/users/me', { token: pro.token, verify: (d) => d.providerProfile?.verification_status === 'INCOMPLETE' });
   const patente = await check('Envoyer la patente', 'POST', '/documents/upload', { token: pro.token, body: pdf('patente', { context: 'provider' }), verify: (d) => Boolean(d.id) });
   const register = await check('Envoyer le registre de commerce', 'POST', '/documents/upload', { token: pro.token, body: pdf('commercial_register', { context: 'provider' }), verify: (d) => Boolean(d.id) });
+  await check('Documents envoyés : en attente de révision', 'GET', '/users/me', { token: pro.token, verify: (d) => d.providerProfile?.verification_status === 'PENDING' });
+  {
+    const { isFakeEmail } = await import('../dist/common/fake-email.js');
+    const bad = ['a@example.com', 'a@x.test', 'a@test.tn'].filter((e) => !isFakeEmail(e)).concat(['a@gmail.com', 'contest@latest.tn', 'a@testing.com'].filter(isFakeEmail));
+    report('Faux e-mails reconnus, vraies adresses acceptées', bad.length ? bad.join(' ') : null);
+  }
   const fakePdf = new FormData();
   fakePdf.set('file', new Blob(['pas un pdf'], { type: 'application/pdf' }), 'faux.pdf'); fakePdf.set('category', 'patente'); fakePdf.set('context', 'provider');
   await check('Faux PDF refusé', 'POST', '/documents/upload', { token: pro.token, body: fakePdf, expect: 400 });
@@ -320,7 +327,11 @@ try {
   await check('Demandes vues par le transitaire', 'GET', '/transits', { token: pro.token, verify: (d) => JSON.stringify(d).includes(main.requestId) });
   await check('Détail d\'une demande', 'GET', `/transits/${main.requestId}`, { token: client.token });
   await check('Transitaires compatibles', 'GET', `/transits/${main.requestId}/eligible-providers`, { token: client.token });
-  await check('Joindre une facture', 'POST', '/documents/upload', { token: client.token, body: pdf('commercial_invoice', { context: 'request', requestId: main.requestId, requestType: 'TRANSIT' }) });
+  const invoice = await check('Joindre une facture', 'POST', '/documents/upload', { token: client.token, body: pdf('commercial_invoice', { context: 'request', requestId: main.requestId, requestType: 'TRANSIT' }) });
+  for (const [who, token] of [['client', client.token], ['transitaire', pro.token]]) {
+    await check(`Facture visible dans la liste (${who})`, 'GET', '/transits', { token, verify: (d) => d.find((r) => r.id === main.requestId)?.documents?.length >= 1 });
+  }
+  await check('Transitaire approuvé ouvre la facture d\'une demande ouverte', 'GET', `/documents/${invoice.id}/download`, { token: pro.token, expect: [200, 302] });
   await check('Offres reçues', 'GET', '/offers', { token: client.token, verify: (d) => JSON.stringify(d).includes(main.offerId) });
   await check('Détail d\'une offre', 'GET', `/offers/${main.offerId}`, { token: client.token });
   await check('Un transitaire ne peut pas choisir l\'offre', 'POST', `/offers/${main.offerId}/accept`, { token: pro.token, body: { offerId: main.offerId }, expect: 403 });
