@@ -6,6 +6,7 @@ import {
   IsOptional,
   Matches,
   IsNotEmpty,
+  MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PUBLIC_ROLES } from '../../../common/auth/roles.js';
@@ -342,4 +343,33 @@ export class TokenResponse {
 
   @ApiProperty({ type: MeResponse })
   user: MeResponse;
+}
+
+export class GoogleLoginDto {
+  @IsString()
+  @IsNotEmpty()
+  idToken: string;
+
+  @IsOptional()
+  @IsIn(['CLIENT', 'TRANSITAIRE'])
+  role?: 'CLIENT' | 'TRANSITAIRE';
+
+  @IsOptional()
+  @IsString()
+  @Matches(PHONE_REGEX, { message: 'Format de téléphone invalide' })
+  phone?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  firstName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  lastName?: string;
+
+  @IsOptional()
+  @IsIn(['fr', 'ar', 'en'])
+  preferredLanguage?: 'fr' | 'ar' | 'en';
 }

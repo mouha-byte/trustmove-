@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { GoogleLoginInput, GoogleProfile } from '../api/realApi';
 import { ApiError, apiClient as api } from '../api';
 import type { OfferInput, ProProfileInput, ProfileUpdateInput, RegisterInput, RequestInput, StepInput } from '../api/client';
 import type { AppNotification, Offer, PublicUser, Settings, TransitRequest } from '../types';
@@ -10,6 +11,7 @@ interface AuthState {
   user: PublicUser | null;
   ready: boolean;
   login: (identifier: string, password: string) => Promise<PublicUser>;
+  loginWithGoogle: (input: GoogleLoginInput) => Promise<GoogleProfile | null>;
   register: (i: RegisterInput) => Promise<PublicUser>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<{ challengeId: string }>;
@@ -225,6 +227,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return u;
   }, [applyAuthenticatedUser]);
 
+  /** Returns the profile to complete for a new Google account, null once signed in. */
+  const loginWithGoogle = useCallback(async (input: GoogleLoginInput) => {
+    const res = await api.googleLogin(input);
+    if ('needsProfile' in res) return res;
+    applyAuthenticatedUser(res);
+    return null;
+  }, [applyAuthenticatedUser]);
+
   const register = useCallback(async (i: RegisterInput) => {
     const u = await api.register(i);
     applyAuthenticatedUser(u);
@@ -331,9 +341,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ── Context Values ────────────────────────────────────────────────────
   
   const authValue = useMemo<AuthState>(() => ({
-    user, ready, login, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
+    user, ready, login, loginWithGoogle, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
     refreshAuth, updateProfile,
-  }), [user, ready, login, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
+  }), [user, ready, login, loginWithGoogle, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
     refreshAuth, updateProfile]);
 
   const dataValue = useMemo<DataState>(() => ({

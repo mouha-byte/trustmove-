@@ -86,6 +86,7 @@ export interface ApiClient {
   getSession(opts?: { user?: PublicUser | null }): Promise<{ user: PublicUser | null; settings: Settings }>;
   register(input: RegisterInput): Promise<PublicUser>;
   login(identifier: string, password: string): Promise<PublicUser>;
+  googleLogin(input: import("./realApi").GoogleLoginInput): Promise<PublicUser | import("./realApi").GoogleProfile>;
   logout(): Promise<void>;
   forgotPassword(email: string): Promise<{ challengeId: string }>;
   verifyResetOtp(email: string, otp: string, challengeId: string): Promise<{ resetToken: string }>;

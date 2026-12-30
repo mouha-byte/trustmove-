@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { GoogleButton } from '../../components/GoogleButton';
 import { Pressable, TextInput, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Briefcase, User } from 'lucide-react-native';
@@ -163,6 +164,7 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
           onPress={() => void submit()} loading={loading} disabled={loading}
           accessibilityLabel={t('auth.createBtn')}
         />
+        <GoogleButton />
         <Pressable onPress={() => navigation.replace('Login')} style={{ alignItems: 'center', padding: 8 }}>
           <Txt size={13} color={colors.textSec}>
             {t('auth.haveAccount')} <Txt w="bold" size={13} color={colors.blue}>{t('welcome.login')}</Txt>

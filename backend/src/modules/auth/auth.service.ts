@@ -23,6 +23,7 @@ import jwt from 'jsonwebtoken';
 import type { Request } from 'express';
 import {
   RegisterDto,
+  GoogleLoginDto,
   RegisterClientDto,
   RegisterProviderDto,
   LoginDto,
@@ -69,6 +70,7 @@ export interface SafeUser {
   phoneVerifiedAt: Date | null;
 }
 import { isFakeEmail } from '../../common/fake-email.js';
+import { verifyGoogleIdToken } from '../../common/google-token.js';
 
 @Injectable()
 export class AuthService {
@@ -989,6 +991,12 @@ export class AuthService {
       });
     }
 
+    return this.openSession(user, req);
+  }
+
+  /** Session, tokens, audit and « new sign-in » notice, shared by password and Google sign-in. */
+  private async openSession(found: any, req: Request) {
+    let user = found;
     // Resolve the client IP for the security email. The geolocation lookup
     // itself is performed by the `login.new` listener so it never blocks the
     // login response (see EmailEventService.handleNewLogin).
@@ -1032,6 +1040,77 @@ export class AuthService {
       expiresIn,
       user: safeUser,
     };
+  }
+
+  /**
+   * « Continuer avec Google » (mobile app only). A known e-mail signs in; an
+   * unknown one gets `needsProfile` until the app sends role and phone, which
+   * Google does not give.
+   */
+  async googleLogin(dto: GoogleLoginDto, req: Request) {
+    const google = await verifyGoogleIdToken(dto.idToken);
+    if (!google) {
+      throw new UnauthorizedException('Connexion Google refusée');
+    }
+
+    const user = await this.findUserByEmailIdentifier(google.email);
+    if (user) {
+      const publicRole = [USER_ROLES.CLIENT, USER_ROLES.TRANSITAIRE].includes(user.role);
+      // Administrators keep password sign-in on the admin site.
+      if (user.deleted_at || !publicRole) {
+        throw new UnauthorizedException('Connexion Google refusée');
+      }
+      if (this.isLocked(user) || user.status !== 'ACTIVE') {
+        throw new ForbiddenException('Compte inactif ou verrouillé');
+      }
+      if (!user.email_verified_at) {
+        // Sign-up does not prove the address: whoever typed it first may not
+        // own it. The owner is here now, so the old password and sessions go.
+        await this.supabase.updateAuthUserRecord(user.id, {
+          password_hash: await hashPassword(this.randomPassword(), this.argon2Opts),
+          email_verified_at: new Date().toISOString(),
+        });
+        await this.supabase.revokeAllAuthSessions(user.id);
+      }
+      return this.openSession(user, req);
+    }
+
+    const firstName = (dto.firstName ?? google.firstName).trim();
+    const lastName = (dto.lastName ?? google.lastName).trim();
+    if (!dto.role || !dto.phone || !firstName || !lastName) {
+      return { needsProfile: true as const, email: google.email, firstName, lastName };
+    }
+
+    const base = {
+      email: google.email,
+      phone: dto.phone,
+      password: this.randomPassword(),
+      firstName,
+      lastName,
+      preferredLanguage: dto.preferredLanguage ?? 'fr',
+    };
+    // Same defaults as the app's e-mail sign-up.
+    const created =
+      dto.role === USER_ROLES.CLIENT
+        ? await this.registerClient(base as RegisterClientDto, req)
+        : await this.registerProvider(
+            {
+              ...base,
+              providerType: USER_ROLES.TRANSITAIRE,
+              businessName: `${firstName} ${lastName}`,
+              services: ['customs'],
+              zones: ['rades', 'sousse'],
+            } as unknown as RegisterProviderDto,
+            req,
+          );
+    await this.supabase.updateAuthUserRecord(created.user.id, {
+      email_verified_at: new Date().toISOString(),
+    });
+    return created;
+  }
+
+  private randomPassword(): string {
+    return `Aa1${randomBytes(24).toString('hex')}`;
   }
 
   async refresh(

@@ -2,6 +2,7 @@ export type RootStackParamList = {
   Welcome: undefined;
   Login: undefined;
   Register: undefined;
+  GoogleProfile: { idToken: string; email: string; firstName: string; lastName: string };
   ForgotPassword: undefined;
   ClientTabs: undefined;
   ProTabs: undefined;

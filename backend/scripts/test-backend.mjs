@@ -10,7 +10,7 @@
 //
 // Options : --sans-build (ne recompile pas), --logs (affiche le journal du backend).
 import { spawn, spawnSync } from 'node:child_process';
-import { createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, generateKeyPairSync, sign } from 'node:crypto';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createServer as createTcp } from 'node:net';
@@ -71,7 +71,7 @@ async function routes() {
 // Routes ouvertes à tous, volontairement. Toute autre route doit exiger une connexion.
 const PUBLIC = [
   /^\/health$/, /^\/reference\//, /^\/assets\/logo\.jpeg$/, /^\/whatsapp\/contact$/,
-  /^\/auth\/(register|login|refresh|logout|forgot-password|verify-reset-otp|resend-reset-otp|reset-password)/,
+  /^\/auth\/(register|google|login|refresh|logout|forgot-password|verify-reset-otp|resend-reset-otp|reset-password)/,
   /^\/webhooks\/brevo$/, /^\/payments\/clictopay\/return\//,
 ];
 const REFERENCE = ['statuses', 'client-types', 'provider-types', 'verification-statuses', 'kinds', 'update-modes',
@@ -200,12 +200,23 @@ try {
   await addStaff('operations@example.com', 'RESPONSABLE_OPERATIONS', '+21620000002');
 
   const [port, gwPort] = [await freePort(), await freePort()];
+  // Fake Google: our own key signs the ID tokens, served as Google serves its certificates.
+  const googleKey = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const certs = createServer((req, res) => res.end(JSON.stringify({ keys: [{ ...googleKey.publicKey.export({ format: 'jwk' }), kid: 't1' }] })));
+  const certsPort = await freePort();
+  await new Promise((done) => certs.listen(certsPort, '127.0.0.1', done));
+  certs.unref();
+  const googleToken = (email, extra = {}) => {
+    const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+    const data = `${b64({ alg: 'RS256', kid: 't1' })}.${b64({ iss: 'https://accounts.google.com', aud: '266033585629-tvpa5s649hppb0gttpcrck71eek72i9j.apps.googleusercontent.com', exp: Math.floor(Date.now() / 1000) + 600, email, email_verified: true, given_name: 'Gina', family_name: 'Test', ...extra })}`;
+    return `${data}.${sign('sha256', Buffer.from(data), googleKey.privateKey).toString('base64url')}`;
+  };
   const webhookSecret = randomBytes(16).toString('hex');
   start(join(here, 'clictopay-mock.mjs'), { MOCK_PORT: String(gwPort) });
   rmSync(join(work, '.env'));
   base = `http://127.0.0.1:${port}`;
   const backend = start(join(root, 'dist/main.js'), {
-    NODE_ENV: 'development', PORT: String(port), PUBLIC_API_URL: base, TEST_SINK_PORT: String(sink.address().port),
+    NODE_ENV: 'development', GOOGLE_CERTS_URL: `http://127.0.0.1:${certsPort}/`, PORT: String(port), PUBLIC_API_URL: base, TEST_SINK_PORT: String(sink.address().port),
     SUPABASE_URL: fakeUrl, SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'test',
     JWT_SECRET: randomBytes(32).toString('hex'), OTP_PEPPER: 'test',
     ARGON2_MEMORY_COST: '1024', ARGON2_TIME_COST: '2', ARGON2_PARALLELISM: '1',
@@ -249,7 +260,7 @@ try {
   });
   await check('Transitaire non approuvé bloqué', 'GET', '/users/provider/me/validate', { token: pro.token, expect: 403 });
   const UP = 'evolue@example.com';
-  await check('Inscription d\'un second client', 'POST', '/auth/register/client', { body: user(UP, '+21620333333', 'Evolue') });
+  await check('Inscription d\'un second client', 'POST', '/auth/register/client', { body: user(UP, '+21655010203', 'Evolue') });
   const up = await login('Connexion du second client', UP);
   await check('Client devient transitaire', 'POST', '/users/me/upgrade-to-provider', { token: up.token, body: { providerType: 'TRANSITAIRE', companyName: 'Evolue SARL', zones: ['sousse'] } });
 
@@ -304,6 +315,18 @@ try {
   await check('Approuver le transitaire', 'POST', '/admin/providers/verification', { token: admin.token, body: { userId: proId, status: 'APPROVED' } });
   report('Statut approuvé enregistré', profile().verification_status === 'APPROVED' ? null : `statut ${profile().verification_status}`);
   await check('Transitaire approuvé accepté', 'GET', '/users/provider/me/validate', { token: pro.token });
+
+  section('Connexion Google');
+  const g = (name, body, o = {}) => check(name, 'POST', '/auth/google', { body, ...o });
+  const gmail = 'gina@example.com';
+  await g('Jeton Google falsifié refusé', { idToken: `${googleToken(gmail)}x` }, { expect: 401 });
+  await g('Jeton d\'une autre application refusé', { idToken: googleToken(gmail, { aud: 'autre' }) }, { expect: 401 });
+  await g('Nouveau compte : profil demandé', { idToken: googleToken(gmail) }, { verify: (d) => d.needsProfile === true && d.firstName === 'Gina' && !d.access_token });
+  await g('Création du compte avec le profil', { idToken: googleToken(gmail), role: 'CLIENT', phone: '21677880011' }, { verify: (d) => Boolean(d.access_token) });
+  await g('Connexion suivante directe', { idToken: googleToken(gmail) }, { verify: (d) => d.user?.email === gmail });
+  await g('Transitaire créé avec Google', { idToken: googleToken('gpro@example.com'), role: 'TRANSITAIRE', phone: '21677880012' }, { verify: (d) => d.user?.role === 'TRANSITAIRE' });
+  await g('Administrateur refusé avec Google', { idToken: googleToken('admin@example.com') }, { expect: 401 });
+  await g('Compte existant relié par e-mail', { idToken: googleToken(CLIENT) }, { verify: (d) => d.user?.email === CLIENT });
 
   section('Demandes et offres');
   const rades = db.locations.find((l) => l.code === 'port_rades').id;

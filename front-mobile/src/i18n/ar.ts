@@ -19,6 +19,10 @@ const ar: Dict = {
     login: 'تسجيل الدخول',
   },
   auth: {
+    or: 'أو',
+    google: 'المتابعة باستخدام Google',
+    googleError: 'فشل تسجيل الدخول عبر Google. حاول مرة أخرى.',
+    completeTitle: 'أكمل ملفك الشخصي',
     remember: 'حفظ بيانات الدخول على هذا الهاتف',
     phoneHint: '8 أرقام بدون رمز البلد',
     dialCode: 'رمز البلد',

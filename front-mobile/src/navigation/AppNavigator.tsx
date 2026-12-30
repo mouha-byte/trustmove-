@@ -1,4 +1,5 @@
 import React from 'react';
+import { GoogleProfileScreen } from '../screens/auth/GoogleProfileScreen';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -70,6 +71,7 @@ export function AppNavigator() {
         <Stack.Screen name="Welcome" component={WelcomeScreen} />
         <Stack.Screen name="Login" component={LoginScreen} />
         <Stack.Screen name="Register" component={RegisterScreen} />
+        <Stack.Screen name="GoogleProfile" component={GoogleProfileScreen} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
       </>
     );

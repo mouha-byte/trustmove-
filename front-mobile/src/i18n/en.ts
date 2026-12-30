@@ -19,6 +19,10 @@ const en: Dict = {
     login: 'Sign in',
   },
   auth: {
+    or: 'or',
+    google: 'Continue with Google',
+    googleError: 'Google sign-in failed. Try again.',
+    completeTitle: 'Complete your profile',
     remember: 'Save my sign-in details on this phone',
     phoneHint: '8 digits, without country code',
     dialCode: 'Country code',

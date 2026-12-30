@@ -28,6 +28,7 @@ import {
   RegisterClientDto,
   RegisterProviderDto,
   LoginDto,
+  GoogleLoginDto,
   RefreshDto,
   LogoutDto,
   TokenResponse,
@@ -150,6 +151,18 @@ export class AuthController {
     @Res() res: Response,
   ) {
     const result = await this.auth.registerProvider(dto, req);
+    this.setRefreshCookie(res, result.refreshToken);
+    return res.json(this.tokenResponse(result));
+  }
+
+  @Public()
+  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Post('google')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign in or sign up with a Google ID token (mobile app)' })
+  async google(@Body() dto: GoogleLoginDto, @Req() req: Request, @Res() res: Response) {
+    const result = await this.auth.googleLogin(dto, req);
+    if ('needsProfile' in result) return res.json(result);
     this.setRefreshCookie(res, result.refreshToken);
     return res.json(this.tokenResponse(result));
   }

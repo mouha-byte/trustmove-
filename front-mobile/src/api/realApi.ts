@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type {
+import type { Lang,
   Offer, PublicUser, Settings, TransitRequest, VerificationStatus,
 } from '../types';
 import type {
@@ -189,6 +189,16 @@ export function mapUser(u: any, providerProfile?: any): PublicUser {
   }
   return user;
 }
+
+export interface GoogleLoginInput {
+  idToken: string;
+  role?: 'CLIENT' | 'TRANSITAIRE';
+  phone?: string;
+  firstName?: string;
+  lastName?: string;
+  preferredLanguage?: Lang;
+}
+export interface GoogleProfile { needsProfile: true; email: string; firstName: string; lastName: string }
 
 async function fetchMe(): Promise<PublicUser> {
   const me = await apiGet<any>('/users/me');
@@ -490,6 +500,14 @@ async register(input: RegisterInput) {
       await cacheUser(quick);
       return quick;
     }
+    return fetchMe();
+  },
+
+  /** Signs in (or up) with a Google ID token. `needsProfile`: a new account, role and phone still missing. */
+  async googleLogin(input: GoogleLoginInput): Promise<PublicUser | GoogleProfile> {
+    const res = await apiPost<any>('/auth/google', input, { auth: false });
+    if (res?.needsProfile) return res as GoogleProfile;
+    await setTokens(res.access_token, res.refresh_token ?? '');
     return fetchMe();
   },
 

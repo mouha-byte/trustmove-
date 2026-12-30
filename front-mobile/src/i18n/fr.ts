@@ -40,6 +40,10 @@ const fr = {
     login: 'Se connecter',
   },
   auth: {
+    or: 'ou',
+    google: 'Continuer avec Google',
+    googleError: 'La connexion Google a échoué. Réessayez.',
+    completeTitle: 'Complétez votre profil',
     remember: 'Enregistrer mes identifiants sur ce téléphone',
     phoneHint: '8 chiffres, sans indicatif',
     dialCode: 'Indicatif du pays',
