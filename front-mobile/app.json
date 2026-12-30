@@ -3,7 +3,7 @@
     "name": "TrustMove",
     "slug": "trustmove-v1",
     "scheme": "trustmove",
-    "version": "1.4",
+    "version": "1.5",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "tn.waydemobile.ngp",
-      "versionCode": 201,
+      "versionCode": 202,
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-adaptive-foreground.png",
