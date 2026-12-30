@@ -367,6 +367,13 @@ try {
   await check('Supprimer une demande', 'DELETE', `/transits/${spare.id}`, { token: client.token });
   await check('Tableau de bord client', 'GET', '/dashboard/client', { token: client.token });
 
+  {
+    const tryLogin = (ip) => fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip }, body: JSON.stringify({ identifier: 'personne@trustmove-tests.tn', password: 'x' }) }).then((r) => r.status);
+    const codes = []; for (let i = 0; i < 11; i++) codes.push(await tryLogin('41.226.0.1'));
+    report('Connexion bloquée après 10 essais par minute', codes[9] !== 429 && codes[10] === 429 ? null : codes.join(' '));
+    report('Les autres visiteurs ne sont pas bloqués', (await tryLogin('41.226.0.2')) !== 429 ? null : 'bloqué aussi');
+  }
+
   section('Suivi du dossier');
   const file = db.execution_files.find((f) => f.request_id === main.requestId) ?? {};
   await check('Dossier', 'GET', `/execution-dossiers/${file.id}`, { token: client.token });

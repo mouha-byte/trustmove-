@@ -19,6 +19,7 @@ import { ReferenceModule } from './modules/reference/reference.module.js';
 import { OtpModule } from './modules/otp/otp.module.js';
 import { EmailModule } from './modules/email/email.module.js';
 import { MatchingModule } from './modules/matching/matching.module.js';
+import { GLOBAL_LIMIT } from './common/throttler/redis-throttler.storage.js';
 import { RedisThrottlerModule } from './common/throttler/redis-throttler.module.js';
 import { HealthModule } from './common/health/health.module.js';
 
@@ -31,7 +32,7 @@ import { HealthModule } from './common/health/health.module.js';
     RedisThrottlerModule.forRoot([
       {
         ttl: 60000,
-        limit: 100,
+        limit: GLOBAL_LIMIT,
       },
     ]),
     AuthModule,

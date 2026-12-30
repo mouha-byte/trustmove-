@@ -40,7 +40,7 @@ import {
 export class EmailChangeController {
   constructor(private readonly emailChange: EmailChangeService) {}
 
-  @Throttle({ default: { ttl: 60, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('request')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -68,7 +68,7 @@ export class EmailChangeController {
     return this.emailChange.requestEmailChange(user.id, dto.newEmail);
   }
 
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('verify')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

@@ -100,7 +100,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('register/client')
   @ApiOperation({
     summary: 'Register a client account',
@@ -128,7 +128,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('register/provider')
   @ApiOperation({
     summary: 'Register a professional account',
@@ -156,7 +156,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('google')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Sign in or sign up with a Google ID token (mobile app)' })
@@ -168,7 +168,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -203,7 +203,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -238,7 +238,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -261,7 +261,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -292,7 +292,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('verify-reset-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -320,7 +320,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('resend-reset-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -353,7 +353,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

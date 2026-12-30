@@ -42,7 +42,7 @@ import {
 export class PasswordChangeController {
   constructor(private readonly passwordChange: PasswordChangeService) {}
 
-  @Throttle({ default: { ttl: 60, limit: 5 } })
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
   @Post('request-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -67,7 +67,7 @@ export class PasswordChangeController {
     return this.passwordChange.requestOtp(user.id);
   }
 
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('verify-otp')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
@@ -94,7 +94,7 @@ export class PasswordChangeController {
     return this.passwordChange.verifyOtp(user.id, dto.challengeId, dto.otp);
   }
 
-  @Throttle({ default: { ttl: 60, limit: 10 } })
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('confirm')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({

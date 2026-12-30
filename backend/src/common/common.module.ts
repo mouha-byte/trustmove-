@@ -8,13 +8,13 @@ import { LoggingInterceptor } from './interceptors/logging.interceptor.js';
 import { TransformInterceptor } from './interceptors/transform.interceptor.js';
 import { GlobalExceptionFilter } from './filters/http-exception.filter.js';
 import { ValidationPipe } from './pipes/validation.pipe.js';
-import { ThrottlerGuard } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard } from './throttler/client-ip-throttler.guard.js';
 import { GeolocationService } from './services/geolocation.service.js';
 
 @Module({
   imports: [HttpModule],
   providers: [
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: ClientIpThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
     { provide: APP_GUARD, useClass: PermissionGuard },
@@ -25,9 +25,9 @@ import { GeolocationService } from './services/geolocation.service.js';
     JwtAuthGuard,
     RolesGuard,
     PermissionGuard,
-    ThrottlerGuard,
+    ClientIpThrottlerGuard,
     GeolocationService,
   ],
-  exports: [RolesGuard, JwtAuthGuard, PermissionGuard, ThrottlerGuard, GeolocationService],
+  exports: [RolesGuard, JwtAuthGuard, PermissionGuard, ClientIpThrottlerGuard, GeolocationService],
 })
 export class CommonModule {}
