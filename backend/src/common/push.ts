@@ -86,7 +86,10 @@ export async function sendPush(rows: Row[]): Promise<void> {
         }),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!res.ok) console.warn(`[push] OneSignal ${res.status}`);
+      // OneSignal answers 200 with « errors » when no phone is registered.
+      const result: any = await res.json().catch(() => ({}));
+      const problem = result.errors ? ` ${JSON.stringify(result.errors)}` : '';
+      console.log(`[push] ${row.notification_type}: OneSignal ${res.status}${problem}`);
     } catch (error: any) {
       console.warn(`[push] ${error?.message}`);
     }

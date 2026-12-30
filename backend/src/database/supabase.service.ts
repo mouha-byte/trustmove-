@@ -2046,7 +2046,7 @@ export class SupabaseService implements OnModuleInit {
 
   async findRequestStatusHistory(requestId: string): Promise<any[]> {
     const r = await this.timed(
-      this.supabase
+      this.admin
         .from('request_status_history')
         .select('*')
         .eq('request_id', requestId)
@@ -2081,7 +2081,7 @@ export class SupabaseService implements OnModuleInit {
   async expirePendingOffers(): Promise<number> {
     const now = new Date().toISOString();
     const { data, error } = await this.timed(
-      this.supabase
+      this.admin
         .from('offers')
         .update({ status: 'expired', updated_at: now })
         .eq('status', 'pending')
@@ -2377,7 +2377,7 @@ export class SupabaseService implements OnModuleInit {
 
   async deleteRequestDocument(id: string): Promise<void> {
     const { error } = await this.timed(
-      this.supabase.from('request_documents').delete().eq('id', id),
+      this.admin.from('request_documents').delete().eq('id', id),
     );
     this.handleError(error, 'deleteRequestDocument');
   }
@@ -2452,7 +2452,7 @@ export class SupabaseService implements OnModuleInit {
 
   async deleteProviderDocument(id: string): Promise<void> {
     const { error } = await this.timed(
-      this.supabase.from('provider_documents').delete().eq('id', id),
+      this.admin.from('provider_documents').delete().eq('id', id),
     );
     this.handleError(error, 'deleteProviderDocument');
     this.refCacheInvalidateTable('provider_documents');
@@ -2497,7 +2497,7 @@ export class SupabaseService implements OnModuleInit {
 
   async deleteOfferDocument(id: string): Promise<void> {
     const { error } = await this.timed(
-      this.supabase.from('offer_documents').delete().eq('id', id),
+      this.admin.from('offer_documents').delete().eq('id', id),
     );
     this.handleError(error, 'deleteOfferDocument');
   }
@@ -2630,7 +2630,7 @@ export class SupabaseService implements OnModuleInit {
     const results = await Promise.all(
       this.chunkIds(uniqueIds).map((chunk) =>
         this.timed(
-          this.supabase
+          this.admin
             .from('users')
             .select('id, email, first_name, last_name, role, status, locale, deleted_at')
             .in('id', chunk),
@@ -2649,7 +2649,7 @@ export class SupabaseService implements OnModuleInit {
     const map = new Map<number, string>();
     if (!ids.length) return map;
     const r = await this.timed(
-      this.supabase.from('locations').select('id, name_i18n').in('id', ids),
+      this.admin.from('locations').select('id, name_i18n').in('id', ids),
     );
     this.handleError(r.error, 'findLocationNamesByIds');
     for (const loc of r.data ?? []) {
@@ -2684,7 +2684,7 @@ export class SupabaseService implements OnModuleInit {
     }
     const now = new Date().toISOString();
     const r = await this.timed(
-      this.supabase
+      this.admin
         .from('commission_settings')
         .select('*')
         .eq('service_type', serviceType)

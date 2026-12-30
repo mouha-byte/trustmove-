@@ -425,6 +425,7 @@ try {
   for (const n of [8, 9, 10]) { await stage(n, 'start'); await stage(n, 'complete'); }
   report('Étape 10 termine le dossier', db.execution_stages.find((s) => s.execution_file_id === file.id && s.sequence_number === 11)?.status === 'completed' && file.status === 'completed' ? null : `dossier ${file.status}`);
   report('Push envoyé pour les étapes et le paiement', pushes.some((x) => x.headings.fr?.includes('mis à jour')) && pushes.some((x) => x.headings.fr === 'Paiement confirmé' && x.include_aliases.external_id.length) ? null : `${pushes.length} push`);
+  report('Transitaire de la zone notifié d\'une nouvelle demande', db.notifications.some((n) => n.notification_type === 'NEW_REQUEST') && pushes.some((x) => x.headings.en === 'New request in your area') ? null : 'aucune notification NEW_REQUEST');
   report('Push sans variable vide', pushes.every((x) => !/\{\w+\}|  /.test(x.contents.fr ?? x.contents.en)) ? null : 'texte incomplet');
   await check('Clôturer le dossier', 'PATCH', `/execution-dossiers/${file.id}/close`, { token: pro.token });
   await check('Historique du dossier', 'GET', `/execution-dossiers/${file.id}/history`, { token: client.token });
