@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "tn.waydemobile.ngp",
-      "versionCode": 202,
+      "versionCode": 203,
       "icon": "./assets/icon.png",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-adaptive-foreground.png",

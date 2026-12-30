@@ -64,6 +64,7 @@ export function formatMoney(n: number, lang: string): string {
 
 export function computeFee(fee: FeeSettings, chosenOfferPrice: number): number {
   if (fee.mode === 'fixed') return Math.round(fee.fixedTnd * 100) / 100;
-  const percentageAmount = Math.round(chosenOfferPrice * fee.percent) / 100;
+  // Arrondi au millime, comme le serveur.
+  const percentageAmount = Math.round(chosenOfferPrice * (fee.percent / 100) * 1000) / 1000;
   return Math.max(fee.minTnd, percentageAmount);
 }

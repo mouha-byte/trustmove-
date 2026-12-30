@@ -357,7 +357,8 @@ const SETTINGS_KEY = 'tm.settings';
 async function getPersistedSettings(): Promise<Settings> {
   try {
     const raw = await AsyncStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULT_SETTINGS };
+    // Les anciennes versions ont enregistré une redevance fixe : elle ne doit pas revenir.
+    return raw ? { ...DEFAULT_SETTINGS, ...(JSON.parse(raw) as Partial<Settings>), fee: DEFAULT_SETTINGS.fee } : { ...DEFAULT_SETTINGS };
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

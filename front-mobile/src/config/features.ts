@@ -26,8 +26,8 @@ export const ONESIGNAL_APP_ID = '150e02ee-32ff-4478-b0ce-6313b154e188';
 
 /** Valeurs par défaut des réglages (seront pilotés par l'administration web, cahier §7.3). */
 export const DEFAULT_SETTINGS = {
-  /** Cahier §7.1.5 : montant des redevances TrustMove (étape 7), défini dans les réglages admin. */
-  fee: { mode: 'fixed' as const, fixedTnd: 65, percent: 0, minTnd: 0 },
+  /** Redevance TrustMove : 10 % de l'offre, le même taux que commission_settings côté serveur. */
+  fee: { mode: 'percentage' as const, fixedTnd: 0, percent: 10, minTnd: 0 },
   /** Cahier §7.1.3 : validité d'une offre = 24 h, fixée par le système. */
   offerValidityHours: 24,
   /** Cahier §7.1.7 : numéro WhatsApp officiel, modifiable par l'admin sans toucher au code. */
