@@ -7,6 +7,7 @@ import {
   BadRequestException,
   NotFoundException,
   InternalServerErrorException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -22,7 +23,7 @@ import { randomBytes, createHash } from 'crypto';
 import jwt from 'jsonwebtoken';
 import type { Request } from 'express';
 import {
-  RegisterDto,
+  RegisterCodeDto,
   GoogleLoginDto,
   RegisterClientDto,
   RegisterProviderDto,
@@ -32,7 +33,7 @@ import {
   ForgotPasswordDto,
   ResetPasswordDto,
 } from './dto/auth.dto.js';
-import { PUBLIC_ROLES, USER_ROLES } from '../../common/auth/roles.js';
+import { USER_ROLES } from '../../common/auth/roles.js';
 import { resolveUserName } from '../../common/utils/user-name.js';
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_WINDOW_MS = 15 * 60 * 1000;
@@ -69,6 +70,8 @@ export interface SafeUser {
   emailVerifiedAt: Date | null;
   phoneVerifiedAt: Date | null;
 }
+import { OtpService } from '../otp/otp.service.js';
+import { OtpChannel, OtpPurpose } from '../otp/interfaces/otp.interface.js';
 import { isFakeEmail } from '../../common/fake-email.js';
 import { verifyGoogleIdToken } from '../../common/google-token.js';
 
@@ -80,6 +83,7 @@ export class AuthService {
     private supabase: SupabaseService,
     private config: ConfigService,
     private eventEmitter: EventEmitter2,
+    private otp: OtpService,
     private geolocation: GeolocationService,
   ) {}
 
@@ -561,9 +565,8 @@ export class AuthService {
         locale: params.locale,
         status: status.code,
         status_id: status.id,
-        // Email verification is no longer part of the auth workflow:
-        // email_verified_at stays NULL. Nothing in the auth path reads it,
-        // and we must not claim ownership of an address we never verified.
+        // Every sign-up proves the address first: e-mailed code, or Google.
+        email_verified_at: new Date().toISOString(),
       });
     } catch (e: any) {
       // Unique-violation (race between the pre-check and the insert) → 409,
@@ -754,58 +757,50 @@ export class AuthService {
 
   // ---------- public API ----------
 
-  async register(dto: RegisterDto, req: Request) {
+  /** Sign-up step 1: e-mail a 6-digit code, before any account exists. */
+  async sendRegisterCode(dto: RegisterCodeDto) {
     const email = this.normalizeEmail(dto.email);
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
-    this.validatePassword(dto.password);
     this.rejectFakeEmail(email);
-    const lang = dto.preferredLanguage ?? 'fr';
-    const role = dto.role ?? USER_ROLES.CLIENT;
-    if (!PUBLIC_ROLES.includes(role)) {
-      throw new ForbiddenException(
-        "Ce rôle ne peut pas être demandé lors de l'inscription publique",
-      );
-    }
-    if (role !== USER_ROLES.CLIENT) {
-      // Provider roles need the dedicated endpoint: it collects the
-      // provider_profiles payload this generic path cannot provision.
-      throw new BadRequestException(
-        'Les comptes professionnels doivent utiliser /auth/register/provider',
-      );
-    }
-
-    await this.assertNoDuplicate(email, phone, role);
-
-    const fullName = `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim();
-    const statusCode = 'ACTIVE';
-
-    const { user, profile, tokens } = await this.provisionAccount(
+    await this.assertNoDuplicate(email, phone);
+    const { delivered } = await this.otp.sendOtp(
       {
-        email,
-        phone,
-        password: dto.password,
-        fullName,
-        firstName: dto.firstName ?? '',
-        lastName: dto.lastName ?? '',
-        role,
-        statusCode,
-        locale: lang,
+        recipient: email,
+        channel: OtpChannel.EMAIL,
+        purpose: OtpPurpose.REGISTRATION,
+        language: dto.preferredLanguage,
       },
-      req,
+      { reportDelivery: true },
     );
-
-    return this.finalizeRegistration(
-      user,
-      profile,
-      tokens,
-      req,
-      'CREATE_ACCOUNT',
-      { email, role, status: statusCode },
-    );
+    if (!delivered) {
+      throw new ServiceUnavailableException(
+        'Service de messagerie temporairement indisponible',
+      );
+    }
+    return { sent: true };
   }
 
-  async registerClient(dto: RegisterClientDto, req: Request) {
+  /** Sign-up step 2: the code proves the address belongs to the person signing up. */
+  private async assertRegisterCode(email: string, code?: string) {
+    // The local test accounts (creer-comptes-test.mjs) have no mailbox.
+    if (process.env.NODE_ENV !== 'production' && email.endsWith('@trustmove.test')) return;
+    if (!code) {
+      throw new BadRequestException({
+        success: false,
+        code: 'EMAIL_CODE_REQUIRED',
+        message: "Mettez l'application à jour pour créer un compte.",
+      });
+    }
+    await this.otp.verifyOtp({
+      recipient: email,
+      code,
+      purpose: OtpPurpose.REGISTRATION,
+    });
+  }
+
+  /** `emailProven`: Google already checked the address, no code needed. */
+  async registerClient(dto: RegisterClientDto, req: Request, emailProven = false) {
     const email = this.normalizeEmail(dto.email);
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
@@ -816,6 +811,7 @@ export class AuthService {
     const clientTypeCode = dto.companyName ? 'COMPANY' : 'INDIVIDUAL';
 
     await this.assertNoDuplicate(email, phone, USER_ROLES.CLIENT);
+    if (!emailProven) await this.assertRegisterCode(email, dto.emailCode);
 
     const { user, profile, tokens } = await this.provisionAccount(
       {
@@ -844,7 +840,7 @@ export class AuthService {
     );
   }
 
-  async registerProvider(dto: RegisterProviderDto, req: Request) {
+  async registerProvider(dto: RegisterProviderDto, req: Request, emailProven = false) {
     const email = this.normalizeEmail(dto.email);
     const phone = this.toCanonicalPhone(dto.phone);
     this.validatePhone(phone);
@@ -870,6 +866,7 @@ export class AuthService {
         "Le nom de l'entreprise est requis pour un compte TRANSITAIRE",
       );
     }
+    if (!emailProven) await this.assertRegisterCode(email, dto.emailCode);
 
     // The account itself is ACTIVE so the professional can sign in, complete
     // their profile and upload documents. Approval is driven exclusively by
@@ -1092,7 +1089,7 @@ export class AuthService {
     // Same defaults as the app's e-mail sign-up.
     const created =
       dto.role === USER_ROLES.CLIENT
-        ? await this.registerClient(base as RegisterClientDto, req)
+        ? await this.registerClient(base as RegisterClientDto, req, true)
         : await this.registerProvider(
             {
               ...base,
@@ -1102,10 +1099,8 @@ export class AuthService {
               zones: ['rades', 'sousse'],
             } as unknown as RegisterProviderDto,
             req,
+            true,
           );
-    await this.supabase.updateAuthUserRecord(created.user.id, {
-      email_verified_at: new Date().toISOString(),
-    });
     return created;
   }
 

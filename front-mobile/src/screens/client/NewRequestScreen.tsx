@@ -12,8 +12,8 @@ import { useLang } from '../../hooks/useLang';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { ApiError } from '../../api';
-import { prefetchLocations, uploadDocument } from '../../api/realApi';
-import { DESTINATION_PLACES, ORIGIN_PLACES } from '../../data/places';
+import { uploadDocument } from '../../api/realApi';
+import { loadPlaces, usePlaces } from '../../data/places';
 import { CURRENCIES, UNITS } from '../../data/options';
 import { toNumber } from '../../utils/validate';
 import type { Currency, DocMeta, Unit } from '../../types';
@@ -24,6 +24,7 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
   const { t } = useLang();
   const { createRequest, refreshData } = useApp();
   const toast = useToast();
+  const places = usePlaces();
   const [origin, setOrigin] = useState<Origin>('china');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -42,9 +43,8 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
   const req = (k: string) => `${t(k)} *`;
   const [err, setErr] = useState<Record<string, string>>({});
 
-  // Load the locations list while the user fills the form, so submitting
-  // does not wait for it.
-  useEffect(() => { prefetchLocations(); }, []);
+  // Les lieux ajoutés ou retirés dans l'admin apparaissent à l'ouverture du formulaire.
+  useEffect(() => { void loadPlaces(); }, []);
 
   const changeOrigin = (o: Origin) => {
     setOrigin(o); setFrom(''); setTo('');
@@ -102,11 +102,11 @@ export function NewRequestScreen({ navigation }: NativeStackScreenProps<RootStac
         </View>
         <Select
           label={req('newRequest.originPlace')} value={from} onChange={setFrom} error={err.from}
-          options={ORIGIN_PLACES[origin].map((p) => ({ id: p.id, label: t(`places.${p.id}`) }))}
+          options={places.options(origin)}
         />
         <Select
           label={req('newRequest.destination')} value={to} onChange={setTo} error={err.to}
-          options={DESTINATION_PLACES[origin].map((p) => ({ id: p.id, label: t(`places.${p.id}`) }))}
+          options={places.options(origin === 'china' ? 'tunisia' : 'china')}
         />
         <Input
           label={req('newRequest.description')} value={desc} onChangeText={setDesc} multiline

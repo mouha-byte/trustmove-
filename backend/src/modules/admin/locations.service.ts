@@ -97,7 +97,7 @@ export class LocationsService {
   async create(dto: CreateLocationDto) {
     const code = assertCodeFormat(dto.code);
     await assertCodeAvailable(this.supabase, 'locations', code);
-    await this.assertRegionExists(dto.regionId);
+    if (dto.regionId != null) await this.assertRegionExists(dto.regionId);
     const kind = await this.resolveKind(dto);
     if (!kind) {
       throw new BadRequestException('kind ou kindId est requis');
@@ -108,7 +108,7 @@ export class LocationsService {
       kind: kind.kind,
       kind_id: kind.kind_id,
       country: dto.country.toUpperCase(),
-      region_id: dto.regionId,
+      region_id: dto.regionId ?? null,
       name_i18n: assertI18nMap(dto.nameI18n),
       active: dto.active ?? true,
     });
@@ -132,7 +132,7 @@ export class LocationsService {
     }
     if (dto.country !== undefined) patch.country = dto.country.toUpperCase();
     if (dto.regionId !== undefined) {
-      await this.assertRegionExists(dto.regionId);
+      if (dto.regionId !== null) await this.assertRegionExists(dto.regionId);
       patch.region_id = dto.regionId;
     }
     if (dto.nameI18n !== undefined) patch.name_i18n = assertI18nMap(dto.nameI18n);

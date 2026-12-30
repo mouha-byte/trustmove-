@@ -9,6 +9,7 @@ import { Screen, Header, Card, Row, Section, Button, Sheet, Segmented, Input, Em
 import { Txt } from '../../components/Txt';
 import { ContactCard, OfferCard, RequestStateBadge, StepsList } from '../../components/domain';
 import { useLang } from '../../hooks/useLang';
+import { usePlaces } from '../../data/places';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
@@ -19,6 +20,7 @@ import type { StepResult, StepStatus, TransitRequest } from '../../types';
 
 export function ProRequestDetailScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'ProRequestDetail'>) {
   const { t, lang } = useLang();
+  const places = usePlaces();
   const { colors } = useTheme();
   const { available, requests, offers, updateStep, dataLoading, dataError, refreshData } = useApp();
   const toast = useToast();
@@ -145,7 +147,7 @@ export function ProRequestDetailScreen({ route, navigation }: NativeStackScreenP
       <Card style={{ gap: 4 }}>
         <Txt w="extra" size={15}>{r.description}</Txt>
         <Txt size={12.5} color={colors.textSec} style={{ marginBottom: 6 }}>
-          {t('requests.route', { from: t(`places.${r.originPlace}`), to: t(`places.${r.destination}`) })}
+          {t('requests.route', { from: places.label(r.originPlace), to: places.label(r.destination) })}
         </Txt>
         <Row label={t('requests.quantity')} value={`${formatMoney(r.quantity, lang)} ${t(`units.${r.unit}`)}`} />
         <Row label={t('requests.value')} value={`${formatMoney(r.value, lang)} ${r.currency}`} />

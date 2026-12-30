@@ -108,6 +108,7 @@ const en: Dict = {
     unauthorized: 'Session expired. Please sign in again.',
     paymentPending: 'Payment confirmation in progress.',
     paymentFailed: 'Payment declined or cancelled.',
+    wrongCode: 'Wrong or expired code. Check it or request a new one.',
     invalidOtp: 'Code must be 6 digits.',
     passwordMismatch: 'Passwords do not match.',
   },

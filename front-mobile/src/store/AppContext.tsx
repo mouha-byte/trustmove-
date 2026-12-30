@@ -2,7 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { OneSignal } from 'react-native-onesignal';
 import type { GoogleLoginInput, GoogleProfile } from '../api/realApi';
 import { ApiError, apiClient as api } from '../api';
-import type { OfferInput, ProProfileInput, ProfileUpdateInput, RegisterInput, RequestInput, StepInput } from '../api/client';
+import { loadPlaces } from '../data/places';
+import type { ApiClient, OfferInput, ProProfileInput, ProfileUpdateInput, RegisterInput, RequestInput, StepInput } from '../api/client';
 import type { AppNotification, Offer, PublicUser, Settings, TransitRequest } from '../types';
 import { DEFAULT_SETTINGS, ONESIGNAL_APP_ID } from '../config/features';
 
@@ -15,6 +16,7 @@ interface AuthState {
   ready: boolean;
   login: (identifier: string, password: string) => Promise<PublicUser>;
   loginWithGoogle: (input: GoogleLoginInput) => Promise<GoogleProfile | null>;
+  requestRegisterCode: ApiClient['requestRegisterCode'];
   register: (i: RegisterInput) => Promise<PublicUser>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<{ challengeId: string }>;
@@ -174,6 +176,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // only when a token exists but no profile was cached yet.
   useEffect(() => {
     let mounted = true;
+    void loadPlaces();
     void (async () => {
       const local = await api.getCachedSession().catch(() => null);
       if (!mounted) return;
@@ -264,6 +267,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     void api.getSession().then((s) => setSettings(s.settings)).catch(() => undefined);
   }, [loadData]);
 
+  const requestRegisterCode = useCallback<ApiClient['requestRegisterCode']>((i) => api.requestRegisterCode(i), []);
   const forgotPassword = useCallback(async (email: string) => api.forgotPassword(email), []);
   const verifyResetOtp = useCallback(async (email: string, otp: string, challengeId: string) => api.verifyResetOtp(email, otp, challengeId), []);
   const resetPassword = useCallback(async (email: string, resetToken: string, newPassword: string) => api.resetPassword(email, resetToken, newPassword), []);
@@ -353,9 +357,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   // ── Context Values ────────────────────────────────────────────────────
   
   const authValue = useMemo<AuthState>(() => ({
-    user, ready, login, loginWithGoogle, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
+    user, ready, login, loginWithGoogle, requestRegisterCode, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
     refreshAuth, updateProfile,
-  }), [user, ready, login, loginWithGoogle, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
+  }), [user, ready, login, loginWithGoogle, requestRegisterCode, register, logout, forgotPassword, verifyResetOtp, resetPassword, resendResetOtp,
     refreshAuth, updateProfile]);
 
   const dataValue = useMemo<DataState>(() => ({

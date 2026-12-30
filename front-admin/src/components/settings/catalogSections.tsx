@@ -269,6 +269,7 @@ function LocationForm({ mode, initial, busy, error, submit, cancel }: FormCtx<Lo
   const [code, setCode] = useState(initial?.code ?? '');
   const [kindId, setKindId] = useState<number>(initial?.kindId ?? 0);
   const [regionId, setRegionId] = useState<number | ''>(initial?.regionId ?? '');
+  const [country, setCountry] = useState((initial?.country ?? 'TN').trim());
   const [nameI18n, setNameI18n] = useState<Record<string, string>>(() => {
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(initial?.nameI18n ?? {})) if (v) out[k] = v;
@@ -281,12 +282,13 @@ function LocationForm({ mode, initial, busy, error, submit, cancel }: FormCtx<Lo
   const doSubmit = () => {
     const c = code.trim();
     if (!c) return setErr('Le code est obligatoire.');
-    if (!kindId) return setErr('Le type (kind) est obligatoire.');
+    if (!kindId) return setErr('Le type est obligatoire.');
+    if (!nameI18n.fr?.trim()) return setErr('Le nom en français est obligatoire : c’est lui que l’application affiche.');
     submit({
       code: c,
       kind: kind?.code ?? initial?.kind ?? '',
-      country: initial?.country ?? 'TN',
-      regionId: regionId === '' ? null : Number(regionId),
+      country,
+      regionId: country !== 'TN' || regionId === '' ? null : Number(regionId),
       kindId,
       nameI18n,
       active,
@@ -299,19 +301,27 @@ function LocationForm({ mode, initial, busy, error, submit, cancel }: FormCtx<Lo
       {err && <div className="error-text" style={{ marginBottom: 10 }}>{err}</div>}
       <div className="field">
         <label>Code *</label>
-        <input className="input mono" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. TN-TUNIS" />
+        <input className="input mono" value={code} onChange={(e) => setCode(e.target.value)} placeholder="ex. port_gabes" />
+        <span className="hint">Minuscules, chiffres et « _ » seulement.</span>
+      </div>
+      <div className="field">
+        <label>Pays *</label>
+        <select className="select" value={country} onChange={(e) => setCountry(e.target.value)}>
+          <option value="TN">Tunisie</option>
+          <option value="CN">Chine</option>
+        </select>
       </div>
       <div className="grid cols-2">
         <div className="field">
-          <label>Type (kind) *</label>
+          <label>Type *</label>
           <select className="select" value={kindId || ''} onChange={(e) => setKindId(Number(e.target.value))}>
             <option value="">— Sélectionner —</option>
-            {kinds.map((k) => <option key={k.id} value={k.id}>{k.label} ({k.code})</option>)}
+            {kinds.filter((k) => ['port', 'airport', 'city'].includes(k.code)).map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
           </select>
         </div>
         <div className="field">
           <label>Région</label>
-          <select className="select" value={regionId} onChange={(e) => setRegionId(e.target.value === '' ? '' : Number(e.target.value))}>
+          <select className="select" disabled={country !== 'TN'} value={country === 'TN' ? regionId : ''} onChange={(e) => setRegionId(e.target.value === '' ? '' : Number(e.target.value))}>
             <option value="">— Aucune —</option>
             {regions.map((r) => <option key={r.id} value={r.id}>{i18nLabel(r.nameI18n, r.code)} ({r.code})</option>)}
           </select>
@@ -357,13 +367,13 @@ export function LocationsSection() {
     <CrudSection<Location, LocationInput>
       key={regionFilter}
       reloadKey={tick}
-      title="Locations / lieux"
-      description="Lieux d’intervention rattachés aux régions (table locations)."
+      title="Lieux de départ et d’arrivée"
+      description="Ports, aéroports et villes proposés dans l’application. Un lieu inactif n’est plus proposé. Les transitaires choisissent les lieux tunisiens dans leurs zones."
       service={service}
       getId={(r) => r.id}
       getLabel={(r) => r.code}
       searchText={(r) => `${r.code} ${i18nLabel(r.nameI18n)} ${r.kind} ${regionNames.get(r.regionId ?? -1) ?? ''}`}
-      emptyText="Aucune location."
+      emptyText="Aucun lieu."
       toolbar={
         <select
           className="select"
@@ -380,6 +390,7 @@ export function LocationsSection() {
         { header: 'Code', render: (r) => <span className="mono">{r.code}</span> },
         { header: 'Nom', render: (r) => i18nLabel(r.nameI18n, r.code) },
         { header: 'Type', render: (r) => <span className="mono">{r.kind || '—'}</span> },
+        { header: 'Pays', render: (r) => (r.country?.trim() === 'CN' ? 'Chine' : 'Tunisie') },
         { header: 'Région', render: (r) => (r.regionId != null ? regionNames.get(r.regionId) ?? `#${r.regionId}` : '—') },
         {
           header: 'Statut',

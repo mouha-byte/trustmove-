@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { EmailModule } from '../email/email.module.js';
+import { OtpModule } from '../otp/otp.module.js';
 import { CommonModule } from '../../common/common.module.js';
 import {
   RedisModule,
@@ -21,7 +22,7 @@ import { PasswordChangeController } from './password-change.controller.js';
 import { InMemoryPasswordChangeStore } from '../../database/in-memory-password-change.store.js';
 
 @Module({
-  imports: [ConfigModule, EmailModule, RedisModule, CommonModule],
+  imports: [ConfigModule, EmailModule, RedisModule, CommonModule, OtpModule],
   providers: [
     AuthService,
     PasswordResetOtpService,

@@ -26,7 +26,7 @@ const ltrField = { textAlign: 'left' as const, writingDirection: 'ltr' as const 
 export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'Register'>) {
   const { t, lang } = useLang();
   const { colors } = useTheme();
-  const { register } = useApp();
+  const { register, requestRegisterCode } = useApp();
   const toast = useToast();
   const [role, setRole] = useState<Role>('client');
   const [firstName, setFirstName] = useState('');
@@ -36,6 +36,10 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
   const [email, setEmail] = useState('');
   const [pw, setPw] = useState('');
   const [loading, setLoading] = useState(false);
+  // Étape 2 : le code reçu par e-mail, avant de créer le compte.
+  const [codeStep, setCodeStep] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [otpErr, setOtpErr] = useState<string>();
   const [err, setErr] = useState<Partial<Record<Field, string>>>({});
   const firstRef = useRef<TextInputInstance>(null);
   const lastRef = useRef<TextInputInstance>(null);
@@ -44,6 +48,25 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
   const pwRef = useRef<TextInputInstance>(null);
   const fieldRefs: Record<Field, React.RefObject<TextInputInstance | null>> = {
     firstName: firstRef, lastName: lastRef, phone: phoneRef, email: emailRef, pw: pwRef,
+  };
+
+  const fullPhone = normalizePhone(code, phone) ?? phone;
+  const showError = (x: unknown) =>
+    toast.show(t(`errors.${x instanceof ApiError ? x.code : 'generic'}`), undefined, 'error');
+
+  const sendCode = async () => {
+    setLoading(true);
+    try {
+      await requestRegisterCode({ email: email.trim(), phone: fullPhone, preferredLanguage: lang });
+      setOtp('');
+      setOtpErr(undefined);
+      setCodeStep(true);
+      toast.show(t('auth.codeSent'), undefined, 'ok');
+    } catch (x) {
+      showError(x);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const submit = async () => {
@@ -62,19 +85,28 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
       fieldRefs[firstInvalid].current?.focus();
       return;
     }
+    await sendCode();
+  };
+
+  const confirm = async () => {
+    if (loading) return;
+    if (!/^\d{6}$/.test(otp)) { setOtpErr(t('errors.invalidOtp')); return; }
     setLoading(true);
     try {
       await register({
         role,
         firstName: firstName.trim(),
         lastName: lastName.trim(),
-        phone: normalizePhone(code, phone) ?? phone,
+        phone: fullPhone,
         email: email.trim(),
         password: pw,
         preferredLanguage: lang,
+        emailCode: otp,
       });
     } catch (x) {
-      toast.show(t(`errors.${x instanceof ApiError ? x.code : 'generic'}`), undefined, 'error');
+      // 401 / 403 ici : code faux, expiré, ou trop d'essais.
+      if (x instanceof ApiError && (x.status === 401 || x.status === 403)) setOtpErr(t('errors.wrongCode'));
+      else showError(x);
     } finally {
       setLoading(false);
     }
@@ -86,6 +118,31 @@ export function RegisterScreen({ navigation }: NativeStackScreenProps<RootStackP
     { id: 'client', title: t('auth.roleClient'), sub: t('auth.roleClientSub'), Icon: User },
     { id: 'transitaire', title: t('auth.roleTransitaire'), sub: t('auth.roleTransitaireSub'), Icon: Briefcase },
   ];
+
+  if (codeStep) {
+    return (
+      <Screen>
+        <View style={{ alignItems: 'center', marginBottom: 18 }}><Logo size={72} /></View>
+        <Header title={t('auth.registerTitle')} subtitle={t('auth.otpSub')} onBack={() => setCodeStep(false)} />
+        <View style={{ gap: 14 }}>
+          <Txt size={13} color={colors.textSec} align="center">{t('auth.otpSentTo')} {email.trim()}</Txt>
+          <Input
+            label={t('auth.otpLabel')} value={otp}
+            onChangeText={(v) => { setOtp(v); setOtpErr(undefined); }}
+            keyboardType="number-pad" maxLength={6} autoComplete="one-time-code"
+            style={ltrField} accessibilityLabel={t('auth.otpLabel')} error={otpErr}
+          />
+          <Button label={t('auth.createBtn')} onPress={() => void confirm()} loading={loading} disabled={loading} />
+          <Pressable onPress={() => void sendCode()} disabled={loading} style={{ alignItems: 'center', padding: 8 }}>
+            <Txt size={13} color={colors.blue}>{t('auth.resendCode')}</Txt>
+          </Pressable>
+          <Pressable onPress={() => setCodeStep(false)} style={{ alignItems: 'center', padding: 8 }}>
+            <Txt size={13} color={colors.textSec}>{t('auth.backToEmail')}</Txt>
+          </Pressable>
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

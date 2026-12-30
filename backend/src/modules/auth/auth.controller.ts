@@ -26,6 +26,7 @@ import { ActiveAccountGuard } from '../../common/guards/active-account.guard.js'
 import { Permissions } from '../../common/decorators/permissions.decorator.js';
 import {
   RegisterClientDto,
+  RegisterCodeDto,
   RegisterProviderDto,
   LoginDto,
   GoogleLoginDto,
@@ -100,13 +101,22 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @Post('register/email-code')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Send the sign-up code to an e-mail address' })
+  registerCode(@Body() dto: RegisterCodeDto) {
+    return this.auth.sendRegisterCode(dto);
+  }
+
+  @Public()
   @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @Post('register/client')
   @ApiOperation({
     summary: 'Register a client account',
     description:
       'Creates a CLIENT account and returns access/refresh tokens ' +
-      'immediately (no email verification step).',
+      'immediately. Needs the code sent by register/email-code.',
   })
   @ApiBody({ type: RegisterClientDto })
   @ApiResponse({
@@ -134,7 +144,7 @@ export class AuthController {
     summary: 'Register a professional account',
     description:
       'Creates a TRANSITAIRE account with pending professional verification ' +
-      'and returns access/refresh tokens immediately (no email verification step).',
+      'and returns access/refresh tokens. Needs the code sent by register/email-code.',
   })
   @ApiBody({ type: RegisterProviderDto })
   @ApiResponse({

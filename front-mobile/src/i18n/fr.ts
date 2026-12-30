@@ -157,6 +157,7 @@ const fr = {
     generic: 'Une erreur est survenue. Réessayez.',
     boundaryTitle: 'Une erreur inattendue est survenue.',
     boundaryText: 'L’application a rencontré un problème. Réessayez ; si cela persiste, redémarrez l’application.',
+    wrongCode: 'Code incorrect ou expiré. Vérifiez-le ou demandez un nouveau code.',
     invalidOtp: 'Le code doit contenir 6 chiffres.',
     passwordMismatch: 'Les mots de passe ne correspondent pas.',
   },

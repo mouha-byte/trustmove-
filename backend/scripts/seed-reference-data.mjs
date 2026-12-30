@@ -295,6 +295,16 @@ for (const k of await select('kinds', 'select=id,code')) kindId[k.code] = k.id;
     ['city_tunis', 'city', 'TN', 'tunis', i18n('Tunis', 'تونس', 'Tunis')],
     ['city_sousse', 'city', 'TN', 'sousse', i18n('Sousse', 'سوسة', 'Sousse')],
     ['city_sfax', 'city', 'TN', 'sfax', i18n('Sfax', 'صفاقس', 'Sfax')],
+    ['poste', 'city', 'TN', null, i18n('Poste — colis postaux', 'البريد — طرود بريدية', 'Post — postal parcels')],
+    ['shenzhen', 'port', 'CN', null, i18n('Shenzhen (port / usine)', 'شنتشن (ميناء / مصنع)', 'Shenzhen (port / factory)')],
+    ['ningbo', 'port', 'CN', null, i18n('Ningbo-Zhoushan (port)', 'نينغبو-تشوشان (ميناء)', 'Ningbo-Zhoushan (port)')],
+    ['shanghai', 'port', 'CN', null, i18n('Shanghai (port)', 'شنغهاي (ميناء)', 'Shanghai (port)')],
+    ['guangzhou', 'port', 'CN', null, i18n('Guangzhou (port / usine)', 'قوانغتشو (ميناء / مصنع)', 'Guangzhou (port / factory)')],
+    ['yiwu', 'city', 'CN', null, i18n('Yiwu (zone commerciale)', 'ييوو (منطقة تجارية)', 'Yiwu (commercial zone)')],
+    ['qingdao', 'port', 'CN', null, i18n('Qingdao (port)', 'تشينغداو (ميناء)', 'Qingdao (port)')],
+    ['airport_shenzhen', 'airport', 'CN', null, i18n('Aéroport de Shenzhen', 'مطار شنتشن', 'Shenzhen Airport')],
+    ['airport_pudong', 'airport', 'CN', null, i18n('Aéroport de Shanghai-Pudong', 'مطار شنغهاي بودونغ', 'Shanghai Pudong Airport')],
+    ['airport_canton', 'airport', 'CN', null, i18n('Aéroport de Canton', 'مطار قوانغتشو', 'Guangzhou Airport')],
   ];
   const existing = await select('locations', 'select=code');
   const have = new Set(existing.map((r) => r.code));

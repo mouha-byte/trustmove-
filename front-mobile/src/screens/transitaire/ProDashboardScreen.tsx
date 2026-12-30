@@ -11,12 +11,14 @@ import { NotifBell } from '../../components/NotifBell';
 import { VerificationBadge } from '../../components/domain';
 import { VerificationGate } from '../../components/VerificationGate';
 import { useLang } from '../../hooks/useLang';
+import { usePlaces } from '../../data/places';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { offerState, requestState } from '../../utils/derive';
 
 export function ProDashboardScreen({ navigation }: BottomTabScreenProps<TabParamList, 'ProDashboard'>) {
   const { t } = useLang();
+  const places = usePlaces();
   const { colors } = useTheme();
   const { user, available, offers, requests, dataLoading, dataError, refreshData, refreshAuth } = useApp();
   const stackNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -143,7 +145,7 @@ export function ProDashboardScreen({ navigation }: BottomTabScreenProps<TabParam
               <Row label={t('dashboard.operations')} value={(pro?.operations ?? []).map((o) => t(o === 'import' ? 'pro.opImport' : 'pro.opExport')).join(' · ')} />
               <Row
                 label={t('dashboard.zones')}
-                value={(pro?.zones ?? []).map((z) => t(`pro.zone${z.charAt(0).toUpperCase()}${z.slice(1)}`)).join(' · ')}
+                value={(pro?.zones ?? []).map(places.zoneLabel).join(' · ')}
               />
               <Row
                 label={t('pro.services')}

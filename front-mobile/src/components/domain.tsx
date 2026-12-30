@@ -5,6 +5,7 @@ import {
 } from 'lucide-react-native';
 import { useTheme } from '../theme/ThemeProvider';
 import { useLang } from '../hooks/useLang';
+import { usePlaces } from '../data/places';
 import { useNow } from '../hooks/useNow';
 import { Txt } from './Txt';
 import { Badge, Button, Card, Row, Tone } from './ui';
@@ -77,6 +78,7 @@ export function RequestCard({ r, state, offersCount, onPress }: {
 }) {
   const { colors } = useTheme();
   const { t, lang } = useLang();
+  const places = usePlaces();
   const completedSteps = doneCount(r);
   const currentStep = r.steps.find((s) => s.status !== 'done')?.id ?? STEP_IDS[STEP_IDS.length - 1];
   return (
@@ -87,7 +89,7 @@ export function RequestCard({ r, state, offersCount, onPress }: {
       </View>
       <Txt w="bold" size={15} style={{ marginTop: 8 }} numberOfLines={2}>{r.description}</Txt>
       <Txt size={12.5} color={colors.textSec} style={{ marginTop: 4 }} numberOfLines={1}>
-        {t('requests.route', { from: t(`places.${r.originPlace}`), to: t(`places.${r.destination}`) })}
+        {t('requests.route', { from: places.label(r.originPlace), to: places.label(r.destination) })}
       </Txt>
       {state === 'inProgress' && (
         <View style={{ marginTop: 8, gap: 5 }}>

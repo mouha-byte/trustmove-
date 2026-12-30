@@ -239,11 +239,23 @@ try {
 
   section('Comptes');
   const CLIENT = 'client@example.com', PRO = 'pro@example.com';
-  await check('Inscription client', 'POST', '/auth/register/client', { body: user(CLIENT, '+21620111111', 'Client') });
+  /** Inscription en deux étapes : code par e-mail, puis compte. */
+  const signUp = async (name, path, body) => {
+    const since = mails.length;
+    await check(`${name} : code envoyé`, 'POST', '/auth/register/email-code', { body: { email: body.email, phone: body.phone } });
+    return check(name, 'POST', path, { body: { ...body, emailCode: await codeFor(body.email, since) } });
+  };
+  await check('Inscription sans code refusée', 'POST', '/auth/register/client', { body: user(CLIENT, '+21620111111', 'Client'), expect: 400 });
+  await check('Inscription avec un faux code refusée', 'POST', '/auth/register/client', { body: { ...user(CLIENT, '+21620111111', 'Client'), emailCode: '000000' }, expect: 401 });
+  await check('Transitaire sans code refusé', 'POST', '/auth/register/provider', { body: { ...user(PRO, '+21620222222', 'Pro'), providerType: 'TRANSITAIRE', companyName: 'Transit Test', services: ['customs'], zones: ['rades'] }, expect: 400 });
+  report('Aucun compte créé sans code', db.users.some((u) => [CLIENT, PRO].includes(u.email)) ? 'un compte existe' : null);
+  await signUp('Inscription client', '/auth/register/client', user(CLIENT, '+21620111111', 'Client'));
+  report('E-mail marqué vérifié', db.users.find((u) => u.email === CLIENT)?.email_verified_at ? null : 'email_verified_at est vide');
+  await check('Code refusé si e-mail déjà pris', 'POST', '/auth/register/email-code', { body: { email: CLIENT, phone: '+21620111119' }, expect: 409 });
   await check('E-mail déjà utilisé refusé', 'POST', '/auth/register/client', { body: user(CLIENT, '+21620111112', 'Client'), expect: [400, 409] });
   await check('Mot de passe trop court refusé', 'POST', '/auth/register/client', { body: { ...user('x@example.com', '+21620111113', 'X'), password: 'abc' }, expect: 400 });
   const proBody = (email, phone) => ({ ...user(email, phone, 'Pro'), providerType: 'TRANSITAIRE', companyName: 'Transit Test', services: ['customs'], zones: ['rades'] });
-  await check('Inscription transitaire', 'POST', '/auth/register/provider', { body: proBody(PRO, '+21620222222') });
+  await signUp('Inscription transitaire', '/auth/register/provider', proBody(PRO, '+21620222222'));
   const client = await login('Connexion client', CLIENT);
   const pro = await login('Connexion transitaire', PRO);
   const admin = await login('Connexion admin', 'admin@example.com');
@@ -261,7 +273,7 @@ try {
   });
   await check('Transitaire non approuvé bloqué', 'GET', '/users/provider/me/validate', { token: pro.token, expect: 403 });
   const UP = 'evolue@example.com';
-  await check('Inscription d\'un second client', 'POST', '/auth/register/client', { body: user(UP, '+21655010203', 'Evolue') });
+  await signUp('Inscription d\'un second client', '/auth/register/client', user(UP, '+21655010203', 'Evolue'));
   const up = await login('Connexion du second client', UP);
   await check('Client devient transitaire', 'POST', '/users/me/upgrade-to-provider', { token: up.token, body: { providerType: 'TRANSITAIRE', companyName: 'Evolue SARL', zones: ['sousse'] } });
 
@@ -470,7 +482,7 @@ try {
   await check('Journal interdit aux opérations', 'GET', '/admin/audit-logs', { token: ops.token, expect: 403 });
   await check('Réglages', 'GET', '/admin/settings', { token: admin.token });
   await check('Modifier un réglage', 'PATCH', '/admin/settings', { token: admin.token, body: { key: 'whatsapp_number', value: '21620000000' } });
-  await check('Contact WhatsApp', 'GET', '/whatsapp/contact');
+  await check('Le numéro WhatsApp modifié est servi à l\'application', 'GET', '/whatsapp/contact', { verify: (d) => d.phone === '21620000000' });
   await check('Réglages WhatsApp', 'GET', '/admin/whatsapp-settings', { token: admin.token });
   await check('État des services externes', 'GET', '/admin/integrations/health', { token: admin.token });
   await check('Utilisateurs', 'GET', '/users', { token: admin.token });
@@ -501,6 +513,24 @@ try {
     await check(`${name} : modifier`, 'PATCH', `${path}/${key}`, { token: admin.token, body: change });
     await check(`${name} : supprimer`, 'DELETE', `${path}/${key}`, { token: admin.token });
   }
+
+  section('Lieux gérés dans l\'admin');
+  const chine = await check('Ajouter un lieu en Chine, sans région', 'POST', '/admin/locations', { token: admin.token, body: { code: 'xiamen', kind: 'port', country: 'CN', regionId: null, nameI18n: { ...names, fr: 'Xiamen' } } });
+  const gabes = await check('Ajouter un lieu en Tunisie', 'POST', '/admin/locations', { token: admin.token, body: { code: 'port_gabes', kind: 'port', country: 'TN', nameI18n: { ...names, fr: 'Port de Gabès' } } });
+  const listed = (d, code) => d.some((l) => l.code === code);
+  await check('L\'application reçoit les deux lieux', 'GET', '/reference/locations', { verify: (d) => listed(d, 'xiamen') && listed(d, 'port_gabes') });
+  const seen = (name, id, yes) => check(name, 'GET', '/transits', { token: pro.token, verify: (d) => d.some((x) => x.id === id) === yes });
+  // Un import arrive à Gabès, un export en part : les deux concernent ce transitaire.
+  const imp = await check('Import vers le nouveau lieu', 'POST', '/transits', { token: client.token, body: { ...transit, originAddress: 'xiamen', originLocationId: chine.id, destinationAddress: 'port_gabes', destinationLocationId: gabes.id } });
+  const exp = await check('Export depuis le nouveau lieu', 'POST', '/transits', { token: client.token, body: { ...transit, origin: 'TN', destination: 'CN', originAddress: 'port_gabes', originLocationId: gabes.id, destinationAddress: 'xiamen', destinationLocationId: chine.id } });
+  await seen('Transitaire d\'une autre zone : demande invisible', imp.id, false);
+  await check('Le transitaire choisit le nouveau lieu', 'PATCH', '/users/me/provider-profile', { token: pro.token, body: { zones: ['rades', 'port_gabes', 'inconnu'] } });
+  await check('Zones relues dans le profil', 'GET', '/users/me', { token: pro.token, verify: (d) => { const z = JSON.stringify(d); return z.includes('port_gabes') && z.includes('rades') && !z.includes('inconnu'); } });
+  await seen('Import visible par ce transitaire', imp.id, true);
+  await seen('Export visible par ce transitaire', exp.id, true);
+  await check('Lieu utilisé : suppression refusée', 'DELETE', `/admin/locations/${gabes.id}`, { token: admin.token, expect: 409 });
+  await check('Désactiver le lieu', 'PATCH', `/admin/locations/${gabes.id}`, { token: admin.token, body: { active: false } });
+  await check('Lieu désactivé retiré de l\'application', 'GET', '/reference/locations', { verify: (d) => !listed(d, 'port_gabes') });
 
   section('Mot de passe, e-mail et suppression de compte');
   let since = mails.length;

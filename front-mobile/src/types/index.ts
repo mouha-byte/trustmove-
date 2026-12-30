@@ -6,7 +6,8 @@ export type ThemeMode = 'light' | 'dark' | 'auto';
 export type VerificationStatus = 'pending' | 'incomplete' | 'approved' | 'rejected' | 'suspended';
 
 export type Operation = 'import' | 'export';
-export type ZoneId = 'rades' | 'sousse' | 'sfax' | 'carthage' | 'monastir' | 'poste';
+/** Zone d'origine ('rades'…) ou code d'un lieu ajouté dans l'admin. */
+export type ZoneId = string;
 export type StepStatus = 'todo' | 'doing' | 'done';
 export type StepResult = 'provisoire' | 'rejete';
 export type Currency = 'USD' | 'EUR' | 'CNY' | 'TND';

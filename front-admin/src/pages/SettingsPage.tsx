@@ -101,7 +101,7 @@ export default function SettingsPage() {
           <Tabs value={catalogSub} onChange={(t) => setCatalogSub(t)} items={[
             { id: 'services', label: 'Types de services' },
             { id: 'regions', label: 'Régions' },
-            { id: 'locations', label: 'Locations' },
+            { id: 'locations', label: 'Lieux' },
           ]} />
           {catalogSub === 'services' && <ServiceTypesSection />}
           {catalogSub === 'regions' && <RegionsSection />}

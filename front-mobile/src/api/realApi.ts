@@ -12,6 +12,7 @@ import {
 } from './http';
 import { DEFAULT_SETTINGS } from '../config/features';
 import { RESULT_STEP, STEP_COUNT } from '../data/options';
+import { locationIdOf, placeIdOf } from '../data/places';
 import { firstText, resolveClientName } from '../utils/user';
 import {
   requestAccountDeletionOtp as requestDeletionOtp,
@@ -29,7 +30,6 @@ interface CacheEntry<T> {
 
 const cache = new Map<string, CacheEntry<any>>();
 const CACHE_TTL = {
-  locations: 5 * 60 * 1000,      // 5 minutes
   settings: 10 * 60 * 1000,      // 10 minutes
   reference: 30 * 60 * 1000,     // 30 minutes
 } as const;
@@ -210,18 +210,6 @@ async function fetchMe(): Promise<PublicUser> {
 
 // ── transit mapping ────────────────────────────────────────────────────────
 
-const PLACE_TO_LOCATION: Record<string, string> = {
-  portRades: 'port_rades', portSousse: 'port_sousse', portSfax: 'port_sfax',
-  airportCarthage: 'airport_tunis', airportMonastir: 'port_monastir',
-  zoneSousse: 'city_sousse', zoneSfax: 'city_sfax',
-};
-
-const LOCATION_CODE_TO_PLACE: Record<string, string> = {
-  port_rades: 'portRades', port_sousse: 'portSousse', port_sfax: 'portSfax',
-  airport_tunis: 'airportCarthage', port_monastir: 'airportMonastir',
-  city_sousse: 'zoneSousse', city_sfax: 'zoneSfax',
-};
-
 function emptySteps(): TransitRequest['steps'] {
   return Array.from({ length: STEP_COUNT }, (_, i) => ({
     id: i + 1, status: 'todo' as const, date: null, note: '', result: null,
@@ -252,7 +240,7 @@ function mapTransit(t: any): TransitRequest {
   const destCode = t?.destination_location_code ?? null;
   const destination =
     meta.destination_place_id ??
-    (destCode ? LOCATION_CODE_TO_PLACE[destCode] : undefined) ??
+    (destCode ? placeIdOf(destCode) : undefined) ??
     t?.destination_address ?? '';
   const pay = t?.payment ?? (Array.isArray(t?.payments) ? t.payments.find((p: any) => p.status === 'succeeded') ?? t.payments[0] : null);
   const paid = pay?.status === 'succeeded' || pay?.status === 'completed' || pay?.paid_at != null;
@@ -384,30 +372,6 @@ async function loadSettings(): Promise<Settings> {
   }
 }
 
-// ── Location caching ──────────────────────────────────────────────────────
-
-let locationsCache: Map<string, number> | null = null;
-
-async function getLocationIdByCode(code: string): Promise<number | null> {
-  if (locationsCache?.has(code)) return locationsCache.get(code) ?? null;
-
-  // Load all locations if cache is empty
-  if (!locationsCache) {
-    try {
-      const locs = await dedupedRequest('locations', () => apiGet<any[]>('/reference/locations'));
-      locationsCache = new Map((locs ?? []).map((l: any) => [l.code, l.id]));
-    } catch {
-      locationsCache = new Map();
-    }
-  }
-  return locationsCache.get(code) ?? null;
-}
-
-/** Warm the locations cache so creating a request does not wait for it. */
-export function prefetchLocations(): void {
-  void getLocationIdByCode('');
-}
-
 // ── ApiClient implementation ──────────────────────────────────────────────
 
 export const realApi: ApiClient = {
@@ -449,7 +413,11 @@ export const realApi: ApiClient = {
     }
   },
 
-async register(input: RegisterInput) {
+  async requestRegisterCode(input) {
+    await apiPost('/auth/register/email-code', input, { auth: false });
+  },
+
+  async register(input: RegisterInput) {
     const firstName = input.firstName.trim();
     const lastName = input.lastName.trim();
     const base = {
@@ -459,6 +427,7 @@ async register(input: RegisterInput) {
       firstName,
       lastName,
       preferredLanguage: input.preferredLanguage ?? 'fr',
+      emailCode: input.emailCode,
     };
     let res;
     if (input.role !== 'client') {
@@ -602,7 +571,8 @@ async register(input: RegisterInput) {
 
   async createRequest(_clientId: string, input: RequestInput) {
     const isImport = input.originCountry === 'china';
-    const destinationLocationId = await getLocationIdByCode(PLACE_TO_LOCATION[input.destination] ?? '');
+    // Le départ compte aussi : pour un export, c'est lui qui désigne les transitaires.
+    const [originLocationId, destinationLocationId] = await Promise.all([locationIdOf(input.originPlace), locationIdOf(input.destination)]);
     const t = await apiPost<any>('/transits', {
       origin: isImport ? 'Chine' : 'Tunisie',
       destination: isImport ? 'Tunisie' : 'Chine',
@@ -616,7 +586,8 @@ async register(input: RegisterInput) {
       invoiceNumber: input.invoiceNumber || undefined,
       originAddress: input.originPlace,
       destinationAddress: input.destination,
-      destinationLocationId,
+      originLocationId: originLocationId ?? undefined,
+      destinationLocationId: destinationLocationId ?? undefined,
       originPlaceId: input.originPlace,
       destinationPlaceId: input.destination,
       documentIds: input.doc?.id ? [input.doc.id] : undefined,

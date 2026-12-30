@@ -35,7 +35,7 @@ const ZONE_TO_LOCATION_CODES: Record<string, string[]> = {
   sfax: ['port_sfax', 'city_sfax', 'airport_sfax'],
   carthage: ['airport_tunis', 'city_tunis'],
   monastir: ['port_monastir'],
-  poste: [],
+  poste: ['poste'],
 };
 const LOCATION_CODE_TO_ZONE: Record<string, string> = Object.entries(
   ZONE_TO_LOCATION_CODES,
@@ -46,7 +46,6 @@ const LOCATION_CODE_TO_ZONE: Record<string, string> = Object.entries(
   },
   {} as Record<string, string>,
 );
-const VALID_ZONES = new Set(Object.keys(ZONE_TO_LOCATION_CODES));
 
 /** PostgREST "function not found in schema cache" (migration not applied yet). */
 function isMissingFunctionError(e: unknown): boolean {
@@ -134,10 +133,9 @@ export class UsersService {
     const meta = this.parseProviderMeta(providerProfile.description);
     const zones = new Set<string>(meta.zones ?? []);
     for (const loc of locations as any[]) {
-      const zone = codeById.get(loc.location_id)
-        ? LOCATION_CODE_TO_ZONE[codeById.get(loc.location_id) as string]
-        : null;
-      if (zone) zones.add(zone);
+      const code = codeById.get(loc.location_id) as string | undefined;
+      // A place added in the admin has no named zone: its code is the zone.
+      if (code) zones.add(LOCATION_CODE_TO_ZONE[code] ?? code);
     }
     return {
       ...providerProfile,
@@ -312,9 +310,12 @@ export class UsersService {
     if (body.operations !== undefined) {
       // V1 has a single operation kind (customs clearance); kept for forward compat.
     }
-    const zones = Array.isArray(body.zones)
-      ? body.zones.filter((z: any) => VALID_ZONES.has(z))
-      : undefined;
+    let zones: string[] | undefined;
+    if (Array.isArray(body.zones)) {
+      const codes = (await this.supabase.findAllLocations()).map((l: any) => l.code);
+      const valid = new Set([...Object.keys(ZONE_TO_LOCATION_CODES), ...codes]);
+      zones = body.zones.filter((z: any) => valid.has(z));
+    }
     const services = Array.isArray(body.services)
       ? body.services.filter((s: any) => typeof s === 'string').slice(0, 50)
       : undefined;
@@ -391,7 +392,7 @@ export class UsersService {
   ): Promise<void> {
     const allLocations = await this.supabase.findAllLocations();
     const wantedCodes = new Set(
-      zones.flatMap((z) => ZONE_TO_LOCATION_CODES[z] ?? []),
+      zones.flatMap((z) => ZONE_TO_LOCATION_CODES[z] ?? [z]),
     );
     const matched = (allLocations as any[]).filter((l) =>
       wantedCodes.has(l.code),

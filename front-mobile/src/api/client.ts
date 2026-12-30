@@ -12,11 +12,13 @@ export interface RegisterInput {
   password: string;
   /** Maps to the backend `preferredLanguage` DTO field ('fr' | 'ar' | 'en'). */
   preferredLanguage?: 'fr' | 'ar' | 'en';
+  /** Code reçu par e-mail (requestRegisterCode). */
+  emailCode: string;
 }
 export interface ProProfileInput {
   company: string;
   operations: ('import' | 'export')[];
-  zones: ('rades' | 'sousse' | 'sfax' | 'carthage' | 'monastir' | 'poste')[];
+  zones: string[];
   services: string[];
   patente: import('../types').DocMeta | null;
   registreCommerce: import('../types').DocMeta | null;
@@ -84,6 +86,8 @@ export interface ApiClient {
    * trip is skipped and only the public settings are fetched.
    */
   getSession(opts?: { user?: PublicUser | null }): Promise<{ user: PublicUser | null; settings: Settings }>;
+  /** Envoie le code d'inscription ; refuse un e-mail ou un téléphone déjà pris. */
+  requestRegisterCode(input: Pick<RegisterInput, 'email' | 'phone' | 'preferredLanguage'>): Promise<void>;
   register(input: RegisterInput): Promise<PublicUser>;
   login(identifier: string, password: string): Promise<PublicUser>;
   googleLogin(input: import("./realApi").GoogleLoginInput): Promise<PublicUser | import("./realApi").GoogleProfile>;

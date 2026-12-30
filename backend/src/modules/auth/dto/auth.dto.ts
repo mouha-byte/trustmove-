@@ -13,7 +13,7 @@ import { PUBLIC_ROLES } from '../../../common/auth/roles.js';
 
 const PHONE_REGEX = /^\+?[0-9]{7,15}$/;
 
-export class RegisterDto {
+export class RegisterCodeDto {
   @ApiProperty({ example: 'user@example.com', description: 'Email address' })
   @IsEmail()
   email: string;
@@ -23,38 +23,18 @@ export class RegisterDto {
   @Matches(PHONE_REGEX, { message: 'Format de téléphone invalide' })
   phone: string;
 
-  @ApiProperty({
-    example: 'Password1',
-    description: 'Password (min 8 chars, 1 letter, 1 digit)',
-  })
-  @IsString()
-  @MinLength(8, {
-    message: 'Le mot de passe doit contenir au moins 8 caractères',
-  })
-  password: string;
-
-  @ApiPropertyOptional({ example: 'User' })
-  @IsString()
-  @IsOptional()
-  firstName?: string;
-
-  @ApiPropertyOptional({ example: 'Example' })
-  @IsString()
-  @IsOptional()
-  lastName?: string;
-
   @ApiPropertyOptional({ example: 'fr', enum: ['fr', 'ar', 'en'] })
   @IsIn(['fr', 'ar', 'en'])
   @IsOptional()
   preferredLanguage?: 'fr' | 'ar' | 'en';
-
-  @ApiPropertyOptional({ example: 'CLIENT', enum: ['CLIENT', 'TRANSITAIRE'] })
-  @IsIn([...PUBLIC_ROLES])
-  @IsOptional()
-  role?: 'CLIENT' | 'TRANSITAIRE';
 }
 
 export class RegisterClientDto {
+  @ApiPropertyOptional({ example: '123456', description: 'Code received by e-mail (POST /auth/register/email-code)' })
+  @IsString()
+  @IsOptional()
+  emailCode?: string;
+
   @ApiProperty({ example: 'user@example.com', description: 'Email address' })
   @IsEmail()
   email: string;
@@ -99,6 +79,11 @@ export class RegisterClientDto {
 }
 
 export class RegisterProviderDto {
+  @ApiPropertyOptional({ example: '123456', description: 'Code received by e-mail (POST /auth/register/email-code)' })
+  @IsString()
+  @IsOptional()
+  emailCode?: string;
+
   @ApiProperty({
     example: 'provider@example.com',
     description: 'Email address',

@@ -7,6 +7,7 @@ import { Screen, Header, Card, Row, Section, Sheet, Button, Empty } from '../../
 import { Txt } from '../../components/Txt';
 import { OfferCard, RequestStateBadge, StepsList, WhatsAppFab, ContactCard } from '../../components/domain';
 import { useLang } from '../../hooks/useLang';
+import { usePlaces } from '../../data/places';
 import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
@@ -16,6 +17,7 @@ import { FEATURES } from '../../config/features';
 
 export function RequestDetailScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'RequestDetail'>) {
   const { t, lang } = useLang();
+  const places = usePlaces();
   const { colors } = useTheme();
   const { requests, offers, chooseOffer, devGenerateOffers, dataLoading, dataError, refreshData, settings } = useApp();
 
@@ -107,7 +109,7 @@ export function RequestDetailScreen({ route, navigation }: NativeStackScreenProp
       <Card style={{ gap: 4 }}>
         <Txt w="extra" size={15}>{r.description}</Txt>
         <Txt size={12.5} color={colors.textSec} style={{ marginBottom: 6 }}>
-          {t('requests.route', { from: t(`places.${r.originPlace}`), to: t(`places.${r.destination}`) })}
+          {t('requests.route', { from: places.label(r.originPlace), to: places.label(r.destination) })}
         </Txt>
         <Row label={t('requests.quantity')} value={`${formatMoney(r.quantity, lang)} ${t(`units.${r.unit}`)}`} />
         <Row label={t('requests.value')} value={`${formatMoney(r.value, lang)} ${r.currency}`} />

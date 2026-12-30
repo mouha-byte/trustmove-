@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
@@ -11,7 +11,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { useApp } from '../../store/AppContext';
 import { useToast } from '../../store/Toast';
 import { ApiError } from '../../api';
-import { OPERATIONS, ZONES } from '../../data/places';
+import { loadPlaces, OPERATIONS, usePlaces } from '../../data/places';
 import { INCLUDED_SERVICES } from '../../data/options';
 import type { DocMeta, Operation, ZoneId } from '../../types';
 
@@ -20,6 +20,8 @@ const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !=
 /** Cahier §7.2.1 : inscription professionnelle — société, opérations, zones, patente, registre de commerce. */
 export function ProProfileFormScreen({ navigation }: NativeStackScreenProps<RootStackParamList, 'ProProfileForm'>) {
   const { t } = useLang();
+  const places = usePlaces();
+  useEffect(() => { void loadPlaces(); }, []);
   const { colors } = useTheme();
   const { user, submitPro, logout } = useApp();
   const toast = useToast();
@@ -98,10 +100,9 @@ export function ProProfileFormScreen({ navigation }: NativeStackScreenProps<Root
         <View style={{ gap: 8 }}>
           <Txt w="semibold" size={13} color={colors.textSec}>{t('pro.zones')}</Txt>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {ZONES.map((z) => {
-              const key = `pro.zone${z.charAt(0).toUpperCase()}${z.slice(1)}`;
-              return <Chip key={z} label={t(key)} active={zones.includes(z)} onPress={() => setZones(toggle(zones, z))} />;
-            })}
+            {places.zones.map((z) => (
+              <Chip key={z} label={places.zoneLabel(z)} active={zones.includes(z)} onPress={() => setZones(toggle(zones, z))} />
+            ))}
           </View>
           {!!err.zones && <Txt size={12} color={colors.danger}>{err.zones}</Txt>}
         </View>

@@ -265,11 +265,12 @@ export class CreateLocationDto {
   @Matches(/^[A-Za-z]{2}$/)
   country: string;
 
-  @ApiProperty({ description: 'Region id — must reference an existing region' })
+  @ApiPropertyOptional({ description: 'Region id. Empty for a place outside Tunisia.', nullable: true })
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  regionId: number;
+  regionId?: number | null;
 
   @ApiProperty({ example: { fr: 'Port de la Goulette', ar: 'ميناء حلق الوادي', en: 'La Goulette port' } })
   @IsObject()
@@ -312,7 +313,7 @@ export class UpdateLocationDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  regionId?: number;
+  regionId?: number | null;
 
   @ApiPropertyOptional()
   @IsOptional()
