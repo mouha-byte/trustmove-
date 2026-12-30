@@ -11,7 +11,6 @@ export const STEP_NAMES: Record<number, string> = {
   8: 'Paiement des droits et taxes de douane',
   9: 'Paiement Trampage & magasinage',
   10: 'Marchandise sur le quai',
-  11: 'Fin de mission',
 };
 export const STEP_STATUS_LABEL = { todo: 'Non commencée', doing: 'En cours', done: 'Terminée' } as const;
 

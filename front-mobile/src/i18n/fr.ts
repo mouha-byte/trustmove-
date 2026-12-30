@@ -348,7 +348,6 @@ const fr = {
       8: 'Paiement des droits et taxes de douane',
       9: 'Paiement Trampage & magasinage',
       10: 'Marchandise sur le quai',
-      11: 'Fin de mission',
     },
     todo: 'À faire',
     doing: 'En cours',

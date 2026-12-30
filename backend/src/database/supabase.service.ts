@@ -85,6 +85,7 @@ export interface QueryOptions {
 // ============================================
 // SUPABASE SERVICE
 // ============================================
+import { sendPush } from '../common/push.js';
 
 @Injectable()
 export class SupabaseService implements OnModuleInit {
@@ -568,6 +569,7 @@ export class SupabaseService implements OnModuleInit {
       this.admin.from(table).insert(data).select(returning),
     );
     this.handleError(error, `insert ${table}`);
+    if (table === 'notifications') void sendPush(isArray ? data : [data]);
     clearMemo();
     this.refCacheInvalidateTable(table);
     return isArray ? result : result?.[0];

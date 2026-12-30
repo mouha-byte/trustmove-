@@ -209,7 +209,7 @@ const en: Dict = {
       1: 'Title (foreign trade title)', 2: 'Declaration', 3: 'Assignment (customs referral)',
       4: 'Inspection', 5: 'Provisional or rejected file', 6: 'Declared compliant',
       7: 'TrustMove fee payment', 8: 'Customs duties and taxes payment',
-      9: 'Trampage & warehousing payment', 10: 'Goods on the quay', 11: 'End of mission',
+      9: 'Trampage & warehousing payment', 10: 'Goods on the quay',
     },
     todo: 'To do', doing: 'In progress', done: 'Done', resultProvisoire: 'Provisional file',
     resultRejete: 'Rejected file', hintFee: 'Updated automatically after the online payment.', lastUpdated: 'Last updated: {{date}}',

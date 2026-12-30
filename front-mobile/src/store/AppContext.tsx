@@ -1,9 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { OneSignal } from 'react-native-onesignal';
 import type { GoogleLoginInput, GoogleProfile } from '../api/realApi';
 import { ApiError, apiClient as api } from '../api';
 import type { OfferInput, ProProfileInput, ProfileUpdateInput, RegisterInput, RequestInput, StepInput } from '../api/client';
 import type { AppNotification, Offer, PublicUser, Settings, TransitRequest } from '../types';
-import { DEFAULT_SETTINGS } from '../config/features';
+import { DEFAULT_SETTINGS, ONESIGNAL_APP_ID } from '../config/features';
+
+OneSignal.initialize(ONESIGNAL_APP_ID);
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -129,6 +132,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setDataLoading(false);
     }
   }, []);
+
+  // Links this phone to the signed-in user, so the server can push to them.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!ready) return;
+    if (!userId) { OneSignal.logout(); return; }
+    OneSignal.login(userId);
+    void OneSignal.Notifications.requestPermission(false);
+  }, [ready, userId]);
 
   const refreshAuth = useCallback(async () => {
     const s = await api.getSession();

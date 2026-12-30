@@ -87,7 +87,7 @@ export function computeFee(fee: { mode: 'fixed' | 'percent'; fixedTnd: number; p
 
 export function requestState(r: BackendTransit, offers: any[]): RequestState {
   const steps = r.steps ?? [];
-  if (steps.find((s) => s.id === 11)?.status === 'done') return 'completed';
+  if (steps.find((s) => s.id === 10)?.status === 'done') return 'completed';
   if (r.selected_offer_id ?? r.selectedOfferId) return 'inProgress';
   if (offers.some((o) => (o.request_id ?? o.requestId) === r.id)) return 'hasOffers';
   return 'awaiting';
@@ -99,13 +99,13 @@ export function offerState(o: BackendOffer, r: BackendTransit | undefined, now =
   return now > new Date(o.valid_until ?? o.validUntil ?? '').getTime() ? 'expired' : 'pending';
 }
 
-/** Première étape non terminée (11 si tout est fait). */
+/** Première étape non terminée (10 si tout est fait). */
 export function currentStep(r: BackendTransit): number {
   const s = (r.steps ?? []).find((x) => x.status !== 'done');
-  return s ? s.id : 11;
+  return s ? Math.min(s.id, 10) : 10;
 }
 
-export const doneCount = (r: BackendTransit) => (r.steps ?? []).filter((s) => s.status === 'done').length;
+export const doneCount = (r: BackendTransit) => (r.steps ?? []).filter((s) => s.id <= 10 && s.status === 'done').length;
 
 export const fmtDate = (iso: string | null | undefined) =>
   iso ? new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';

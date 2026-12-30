@@ -158,11 +158,12 @@ const fake = await startFakeSupabase(), { db } = fake;
 const fakeUrl = `http://127.0.0.1:${fake.port}`;
 
 // Boîte de réception des faux e-mails.
-const mails = [], outside = new Set();
+const mails = [], pushes = [], outside = new Set();
 const sink = createServer(async (req, res) => {
   let body = ''; for await (const c of req) body += c;
   outside.add(req.headers['x-real-host']);
   if (req.headers['x-real-host'] === 'api.brevo.com') mails.push(JSON.parse(body || '{}'));
+  if (req.headers['x-real-host'] === 'api.onesignal.com') pushes.push(JSON.parse(body));
   res.setHeader('content-type', 'application/json').end('{"messageId":"test","id":"test"}');
 });
 await new Promise((ok) => sink.listen(0, '127.0.0.1', ok));
@@ -218,7 +219,7 @@ try {
   const backend = start(join(root, 'dist/main.js'), {
     NODE_ENV: 'development', GOOGLE_CERTS_URL: `http://127.0.0.1:${certsPort}/`, PORT: String(port), PUBLIC_API_URL: base, TEST_SINK_PORT: String(sink.address().port),
     SUPABASE_URL: fakeUrl, SUPABASE_ANON_KEY: 'public', SUPABASE_SERVICE_ROLE_KEY: 'test',
-    JWT_SECRET: randomBytes(32).toString('hex'), OTP_PEPPER: 'test',
+    JWT_SECRET: randomBytes(32).toString('hex'), OTP_PEPPER: 'test', ONESIGNAL_APP_ID: 'test-app', ONESIGNAL_REST_API_KEY: 'test',
     ARGON2_MEMORY_COST: '1024', ARGON2_TIME_COST: '2', ARGON2_PARALLELISM: '1',
     EMAIL_DELIVERY_ENABLED: 'true', EMAIL_OTP_ENABLED: 'true', BREVO_API_KEY: 'test', BREVO_SENDER_EMAIL: 'test@example.com',
     BREVO_WEBHOOK_SECRET: webhookSecret, PAYMENT_WEBHOOK_SECRET: webhookSecret, KONNECT_WEBHOOK_SECRET: webhookSecret,
@@ -414,7 +415,10 @@ try {
   await check('Paiements (admin) : client et dossier affichés', 'GET', '/payments?pageSize=100', {
     token: admin.token, verify: (d) => { const x = d.data.find((y) => y.id === p.id); return x?.status === 'succeeded' && x.client_name === 'Nouveau Test' && x.request_id === main.requestId && Boolean(x.request_reference); },
   });
-  for (const n of [8, 9, 10, 11]) { await stage(n, 'start'); await stage(n, 'complete'); }
+  for (const n of [8, 9, 10]) { await stage(n, 'start'); await stage(n, 'complete'); }
+  report('Étape 10 termine le dossier', db.execution_stages.find((s) => s.execution_file_id === file.id && s.sequence_number === 11)?.status === 'completed' && file.status === 'completed' ? null : `dossier ${file.status}`);
+  report('Push envoyé pour les étapes et le paiement', pushes.some((x) => x.headings.fr?.includes('mis à jour')) && pushes.some((x) => x.headings.fr === 'Paiement confirmé' && x.include_aliases.external_id.length) ? null : `${pushes.length} push`);
+  report('Push sans variable vide', pushes.every((x) => !/\{\w+\}|  /.test(x.contents.fr ?? x.contents.en)) ? null : 'texte incomplet');
   await check('Clôturer le dossier', 'PATCH', `/execution-dossiers/${file.id}/close`, { token: pro.token });
   await check('Historique du dossier', 'GET', `/execution-dossiers/${file.id}/history`, { token: client.token });
   await check('Historique du suivi', 'GET', `/tracking/${file.id}/history`, { token: client.token });

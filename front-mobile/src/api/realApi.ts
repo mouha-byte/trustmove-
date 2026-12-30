@@ -230,7 +230,7 @@ function emptySteps(): TransitRequest['steps'] {
 
 function mapSteps(stages?: any[]): TransitRequest['steps'] {
   if (!stages?.length) return emptySteps();
-  const sorted = [...stages].sort((a, b) => (a.sequence_number ?? a.stageNumber ?? 0) - (b.sequence_number ?? b.stageNumber ?? 0));
+  const sorted = stages.filter((s) => (s.sequence_number ?? s.stageNumber ?? 0) <= STEP_COUNT).sort((a, b) => (a.sequence_number ?? a.stageNumber ?? 0) - (b.sequence_number ?? b.stageNumber ?? 0));
   const map: Record<string, TransitRequest['steps'][number]['status']> = {
     not_started: 'todo', pending: 'todo', in_progress: 'doing', completed: 'done', done: 'done',
   };

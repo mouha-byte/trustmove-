@@ -56,7 +56,8 @@ export function executionStageTitle(stage: ExecutionStageRecord): string {
 }
 
 export function sortedExecutionStages(stages: ExecutionStageRecord[] | null | undefined): ExecutionStageRecord[] {
-  return [...(stages ?? [])].sort((a, b) => stageSequence(a) - stageSequence(b));
+  // Step 11 « Fin de mission » is hidden: the server completes it with step 10.
+  return (stages ?? []).filter((s) => stageSequence(s) <= 10).sort((a, b) => stageSequence(a) - stageSequence(b));
 }
 
 export function completedStageCount(stages: ExecutionStageRecord[] | null | undefined): number {

@@ -254,7 +254,7 @@ export function WhatsAppFab({ refCode }: { refCode?: string }) {
   return <WhatsAppButton refCode={refCode} iconOnly />;
 }
 
-/* ── Les 11 étapes ── */
+/* ── Les 10 étapes ── */
 export function StepsList({ r, editable, onEdit, onPay }: {
   r: TransitRequest;
   /** Transitaire sélectionné : peut modifier les étapes (sauf l'étape 7, automatique). */

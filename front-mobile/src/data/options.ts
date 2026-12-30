@@ -14,8 +14,8 @@ export const INCLUDED_SERVICES = [
 
 export const EXCLUDED_SERVICES = ['dutiesAndTaxes', 'trampageWarehouse', 'roadTransport', 'insurance'] as const;
 
-/** Cahier §7.1.5 : les 11 étapes du dossier de transit. */
-export const STEP_COUNT = 11;
+/** Cahier §7.1.5 : les 10 étapes du dossier de transit. */
+export const STEP_COUNT = 10;
 export const STEP_IDS = Array.from({ length: STEP_COUNT }, (_, i) => i + 1);
 
 /** Étape 7 = redevances TrustMove (paiement en ligne => mise à jour automatique). */

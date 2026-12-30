@@ -1,14 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { SupabaseService } from '../../database/supabase.service.js';
 import { CreateNotificationDto } from './dto/notification.dto.js';
-import { OneSignalService } from './onesignal.service.js';
 
 @Injectable()
 export class NotificationsService {
-  constructor(
-    private supabase: SupabaseService,
-    private oneSignalService: OneSignalService,
-  ) {}
+  constructor(private supabase: SupabaseService) {}
 
   async create(dto: CreateNotificationDto) {
     const user = await this.supabase.findAuthUserById(dto.userId);
@@ -22,15 +18,6 @@ export class NotificationsService {
       body: dto.content,
       channel: 'in_app',
     });
-
-    // Send push notification if configured
-    if (this.oneSignalService.isConfigured()) {
-      await this.oneSignalService.sendToUser(
-        dto.userId,
-        dto.title,
-        dto.content,
-      );
-    }
 
     return notification;
   }

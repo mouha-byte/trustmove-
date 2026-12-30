@@ -149,7 +149,7 @@ export function RequestsList() {
                 <td>{PLACE_LABEL[r.origin_place || r.originPlace] || r.origin} ➔ {PLACE_LABEL[r.destination] || r.destination}</td>
                 <td><RequestBadge s={state} /></td>
                 <td>{offerCount}</td>
-                <td>{r.selected_offer_id ? `${currentStep(r as any)}/11` : <span className="muted">—</span>}</td>
+                <td>{r.selected_offer_id ? `${currentStep(r as any)}/10` : <span className="muted">—</span>}</td>
                 <td>
                   {r.payment ? (
                     <Badge tone="ok">{r.payment.method === 'ONLINE' ? 'en ligne' : 'local'}</Badge>
@@ -438,10 +438,10 @@ export function RequestDetail() {
 
       {r.selected_offer_id && (
         <div className="card" style={{ marginTop: 16 }}>
-          <h3>Suivi du dossier — {doneCount(r as any)}/11 étapes terminées</h3>
-          <div className="progress" style={{ marginBottom: 14 }}><i style={{ width: `${(doneCount(r as any) / 11) * 100}%` }} /></div>
+          <h3>Suivi du dossier — {doneCount(r as any)}/10 étapes terminées</h3>
+          <div className="progress" style={{ marginBottom: 14 }}><i style={{ width: `${(doneCount(r as any) / 10) * 100}%` }} /></div>
           <div className="timeline">
-            {(r.steps ?? []).map((s: any) => (
+            {(r.steps ?? []).filter((s: any) => s.id <= 10).map((s: any) => (
               <div key={s.id} className={`step ${s.status}`}>
                 <span className="dot">{s.status === 'done' ? <Check size={14} /> : s.id}</span>
                 <div style={{ flex: 1 }}>

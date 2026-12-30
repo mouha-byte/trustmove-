@@ -21,6 +21,9 @@ export const FEATURES = {
   devTools: false,
 } as const;
 
+/** Identifiant public de l'application OneSignal (notifications push). */
+export const ONESIGNAL_APP_ID = '150e02ee-32ff-4478-b0ce-6313b154e188';
+
 /** Valeurs par défaut des réglages (seront pilotés par l'administration web, cahier §7.3). */
 export const DEFAULT_SETTINGS = {
   /** Cahier §7.1.5 : montant des redevances TrustMove (étape 7), défini dans les réglages admin. */

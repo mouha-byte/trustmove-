@@ -300,6 +300,18 @@ export class ExecutionDossiersService {
     // Auto-close the file when the final stage is completed.
     if (action === 'COMPLETE') {
       const fresh = await this.supabase.findExecutionStages(fileId);
+      // Step 11 « Fin de mission » is no longer shown: completing step 10 ends it too.
+      const last = fresh.find((s: any) => s.sequence_number === 11);
+      if (sequenceNumber === 10 && last && last.status !== STAGE_STATUS.COMPLETED) {
+        await this.supabase.updateExecutionStageRecord(last.id, {
+          status: STAGE_STATUS.COMPLETED,
+          updated_by: actorId,
+          completed_at: now,
+          last_updated_at: now,
+        });
+        await this.recordHistory(last, last.status, STAGE_STATUS.COMPLETED, last.notes ?? null, null, actorId);
+        last.status = STAGE_STATUS.COMPLETED;
+      }
       const allDone =
         fresh.length > 0 &&
         fresh.every((s: any) => s.status === STAGE_STATUS.COMPLETED);
@@ -347,6 +359,7 @@ export class ExecutionDossiersService {
     try {
       const request = await this.supabase.findRequestById(file.request_id);
       if (!request?.client_id) return;
+      params = { ref: request.reference_number, ...params };
       await this.supabase.createNotificationRecord({
         user_id: request.client_id,
         notification_type: type,

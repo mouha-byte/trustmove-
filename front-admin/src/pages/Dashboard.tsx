@@ -177,7 +177,7 @@ export default function Dashboard() {
                       <td>{r.goods_description || r.description}</td>
                       <td><RequestBadge s={st} /></td>
                       <td>{offCount}</td>
-                      <td>{r.selected_offer_id ? `${currentStep(r as any)}/11` : '—'}</td>
+                      <td>{r.selected_offer_id ? `${currentStep(r as any)}/10` : '—'}</td>
                     </tr>
                   );
                 })}
